@@ -73,16 +73,16 @@ function PrototypeInner() {
             </span>
           </div>
 
-          {/* Compact Info Pill / Trigger with Tooltip */}
+          {/* Compact Info Icon Trigger with Tooltip */}
           <div className="relative">
             <button
               type="button"
               onClick={() => setShowInfoBanner(!showInfoBanner)}
-              className="inline-flex items-center gap-1 rounded-full bg-[var(--status-warning-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--status-warning)] hover:opacity-85 transition-opacity cursor-pointer border border-[var(--status-warning)]/20"
-              title="Browser test version details"
+              className="inline-flex items-center justify-center h-8 w-8 rounded-full bg-[var(--status-warning-bg)] text-[var(--status-warning)] hover:opacity-85 transition-opacity cursor-pointer border border-[var(--status-warning)]/20 shadow-2xs"
+              title="Test version: data stays in this browser"
+              aria-label="Test version details"
             >
-              <Info className="h-3.5 w-3.5 shrink-0" />
-              <span>Test version</span>
+              <Info className="h-4 w-4 shrink-0" />
             </button>
 
             {/* Info Dropdown Popover */}

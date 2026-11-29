@@ -8,7 +8,7 @@ import { UI_COPY } from "@/lib/i18n";
 import { CountryCode } from "@/lib/types";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { CountrySelect } from "@/components/ui/CountrySelect";
-import { FlagIcon, PINNED_COUNTRIES, getCountryShortName } from "@/lib/countries";
+import { FlagIcon, getCountryShortName } from "@/lib/countries";
 import { useToast } from "@/components/ui/ToastAndConfirm";
 
 export function MedsScreen() {
@@ -108,7 +108,7 @@ export function MedsScreen() {
       </div>
 
       {/* Extensible Country Selector */}
-      <div className="space-y-2 bg-[var(--bg-surface)] p-3 rounded-2xl border border-[var(--border-hairline)] shadow-xs">
+      <div className="space-y-2.5 bg-[var(--bg-surface)] p-3.5 rounded-2xl border border-[var(--border-hairline)] shadow-xs">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
             Compare Equivalents In
@@ -119,34 +119,11 @@ export function MedsScreen() {
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-          {PINNED_COUNTRIES.map((c) => {
-            const isSelected = country === c.code;
-            return (
-              <button
-                key={c.code}
-                type="button"
-                onClick={() => setCountry(c.code as CountryCode)}
-                className={`inline-flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium border transition-all cursor-pointer ${
-                  isSelected
-                    ? "bg-[var(--accent-soft)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40 font-semibold shadow-xs"
-                    : "bg-[var(--bg-paper)] text-[var(--ink-body)] border-[var(--border-hairline)] hover:bg-[var(--bg-subtle)]"
-                }`}
-              >
-                <FlagIcon code={c.code} />
-                <span>{getCountryShortName(c.code)}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="pt-1">
-          <CountrySelect
-            placeholder="Select another country..."
-            value={country}
-            onChange={(code) => setCountry(code as CountryCode)}
-          />
-        </div>
+        <CountrySelect
+          placeholder="Select country for equivalents..."
+          value={country}
+          onChange={(code) => setCountry(code as CountryCode)}
+        />
       </div>
 
       {/* Search */}
