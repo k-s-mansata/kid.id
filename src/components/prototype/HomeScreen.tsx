@@ -79,6 +79,7 @@ export function HomeScreen({
       <button
         type="button"
         onClick={() => onNavigate("profile")}
+        data-guide="home.hero"
         className="card-deep card-sheen w-full text-left p-5 cursor-pointer group transition-transform active:scale-[0.99]"
       >
         <div
@@ -153,6 +154,7 @@ export function HomeScreen({
       <button
         type="button"
         onClick={() => onNavigate("sos")}
+        data-guide="home.sos"
         className="relative overflow-hidden w-full text-left flex items-center gap-3.5 rounded-[var(--radius-xl)] p-4 text-white shadow-[var(--shadow-coral)] cursor-pointer group transition-transform active:scale-[0.99]"
         style={{ background: "var(--grad-sos)" }}
       >
@@ -176,6 +178,7 @@ export function HomeScreen({
       <button
         type="button"
         onClick={() => onNavigate("profile")}
+        data-guide="home.backup"
         className="card card-interactive w-full text-left flex items-start gap-3.5 p-4 cursor-pointer"
       >
         <span className="icon-tile icon-tile-warning">
@@ -196,6 +199,7 @@ export function HomeScreen({
       {overdueVaccines.length > 0 && (
         <button
           type="button"
+          data-guide="home.overdue"
           onClick={() => onNavigate("health")}
           className="w-full text-left rounded-[var(--radius-xl)] bg-[var(--status-danger-bg)] p-4 ring-1 ring-inset ring-[var(--status-danger)]/15 hover:ring-[var(--status-danger)]/30 transition cursor-pointer"
         >
@@ -233,7 +237,7 @@ export function HomeScreen({
       )}
 
       {/* Next vaccinations */}
-      <section className="card p-4">
+      <section data-guide="home.next" className="card p-4">
         <button
           type="button"
           onClick={() => onNavigate("health")}
@@ -282,6 +286,7 @@ export function HomeScreen({
         <button
           type="button"
           onClick={handleAddToCalendar}
+          data-guide="home.calendar"
           className="mt-4 w-full btn-tonal rounded-2xl h-12 text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
         >
           <CalendarPlus className="h-[18px] w-[18px]" />
@@ -297,7 +302,7 @@ export function HomeScreen({
       </section>
 
       {/* Sections */}
-      <section className="space-y-2.5">
+      <section data-guide="home.sections" className="space-y-2.5">
         <h3 className="section-label">{t.sections}</h3>
         <div className="list-group">
           {[

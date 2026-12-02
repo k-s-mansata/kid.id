@@ -256,12 +256,12 @@ export function SosScreen() {
 
 
   const actions = [
-    { label: t.showQr, icon: QrCode, onClick: handleOpenQr, primary: true },
-    { label: t.edit, icon: Edit3, onClick: openEditModal },
-    { label: t.lockScreen, icon: Lock, onClick: () => setLockOpen(true) },
-    { label: t.share, icon: Share2, onClick: handleShare },
-    { label: t.pdfTrilingual, icon: FileDown, onClick: handlePdfTrilingual },
-    { label: t.fhir, icon: FileCode2, onClick: handleFhirExport },
+    { label: t.showQr, icon: QrCode, onClick: handleOpenQr, primary: true, guide: "sos.qr" },
+    { label: t.edit, icon: Edit3, onClick: openEditModal, guide: "sos.edit" },
+    { label: t.lockScreen, icon: Lock, onClick: () => setLockOpen(true), guide: "sos.lock" },
+    { label: t.share, icon: Share2, onClick: handleShare, guide: undefined },
+    { label: t.pdfTrilingual, icon: FileDown, onClick: handlePdfTrilingual, guide: undefined },
+    { label: t.fhir, icon: FileCode2, onClick: handleFhirExport, guide: undefined },
   ];
 
   return (
@@ -276,7 +276,7 @@ export function SosScreen() {
       />
 
       {/* Card language */}
-      <div className="no-print card flex items-center justify-between gap-3 p-3 pl-4">
+      <div data-guide="sos.language" className="no-print card flex items-center justify-between gap-3 p-3 pl-4">
         <div className="flex min-w-0 items-center gap-2.5">
           <Languages className="h-5 w-5 shrink-0 text-[var(--ink-subtle)]" />
           <div className="min-w-0">
@@ -300,7 +300,7 @@ export function SosScreen() {
       </div>
 
       {/* Emergency medical ID card */}
-      <div dir={labels.dir} className="card overflow-hidden shadow-[var(--shadow-raised)]">
+      <div data-guide="sos.card" dir={labels.dir} className="card overflow-hidden shadow-[var(--shadow-raised)]">
         <div className="relative overflow-hidden px-5 pt-4 pb-5 text-white" style={{ background: "var(--grad-sos)" }}>
           <div aria-hidden className="pointer-events-none absolute -right-8 -top-12 h-40 w-40 rounded-full border border-white/10" />
           <div className="relative flex items-center justify-between gap-2">
@@ -321,7 +321,7 @@ export function SosScreen() {
         </div>
 
         {/* Critical facts */}
-        <div className="grid grid-cols-[auto_1fr] gap-3 p-4 border-b border-[var(--border-hairline)]">
+        <div data-guide="sos.critical" className="grid grid-cols-[auto_1fr] gap-3 p-4 border-b border-[var(--border-hairline)]">
           <div className="flex min-w-[96px] flex-col items-center justify-center rounded-2xl bg-[var(--coral-50)] ring-1 ring-inset ring-[var(--coral-100)] px-3 py-3">
             <Droplet className="h-4 w-4 text-[var(--coral-500)]" fill="currentColor" />
             <p className="mt-1 text-[18px] font-bold leading-tight text-[var(--coral-600)] text-center">
@@ -366,7 +366,7 @@ export function SosScreen() {
         </div>
 
         {/* Emergency services */}
-        <div className="p-4 bg-[var(--bg-muted)] border-t border-[var(--border-hairline)]">
+        <div data-guide="sos.services" className="p-4 bg-[var(--bg-muted)] border-t border-[var(--border-hairline)]">
           <p className="eyebrow mb-2.5">
             {labels.emergencyServices} · {countryMeta.short}
           </p>
@@ -412,13 +412,14 @@ export function SosScreen() {
       </div>
 
       {/* Actions */}
-      <div className="no-print grid grid-cols-3 gap-2.5">
+      <div data-guide="sos.actions" className="no-print grid grid-cols-3 gap-2.5">
         {actions.map((a) => {
           const Icon = a.icon;
           return (
             <button
               key={a.label}
               type="button"
+              data-guide={a.guide}
               onClick={a.onClick}
               className={`h-[88px] w-full rounded-2xl p-2 flex flex-col items-center justify-center gap-2 text-center cursor-pointer ${
                 a.primary ? "btn-primary" : "btn-secondary"
@@ -445,7 +446,7 @@ export function SosScreen() {
       </p>
 
       {/* Trusted circle */}
-      <section className="no-print card p-4 space-y-3.5">
+      <section data-guide="sos.circle" className="no-print card p-4 space-y-3.5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="icon-tile">

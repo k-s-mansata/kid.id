@@ -72,7 +72,7 @@ export function WelcomeScreen({
       {/* App icon + language */}
       <div className="flex items-center justify-between pt-1">
         <LogoMark size={52} className="drop-shadow-[0_8px_16px_rgba(10,89,85,0.25)]" />
-        <div className="segmented w-[112px]" role="group" aria-label="Language">
+        <div data-guide="welcome.lang" className="segmented w-[112px]" role="group" aria-label="Language">
           {(["en", "ru"] as const).map((code) => (
             <button
               key={code}
@@ -98,7 +98,7 @@ export function WelcomeScreen({
       </div>
 
       {/* Quick demo */}
-      <div className="card-deep card-sheen p-4">
+      <div data-guide="welcome.demo" className="card-deep card-sheen p-4">
         <div className="relative flex items-center gap-3.5">
           <span className="icon-tile icon-tile-glass h-11 w-11 rounded-[14px]">
             <FolderHeart className="h-5 w-5" />
@@ -132,6 +132,7 @@ export function WelcomeScreen({
       {/* Onboarding form */}
       <form onSubmit={handleStart} className="card p-5 sm:p-6 space-y-6">
         <div className="space-y-4">
+          <div data-guide="welcome.name" className="space-y-4">
           <div>
             <label className="field-label">{t.childName}</label>
             <input
@@ -154,6 +155,7 @@ export function WelcomeScreen({
               autoComplete="name"
               className="field"
             />
+          </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -179,7 +181,7 @@ export function WelcomeScreen({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div data-guide="welcome.countries" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <CountrySelect
               label={t.from}
               value={fromCountry}
@@ -194,7 +196,7 @@ export function WelcomeScreen({
         </div>
 
         {/* Consent */}
-        <div className="pt-5 border-t border-[var(--border-hairline)] space-y-3">
+        <div data-guide="welcome.consent" className="pt-5 border-t border-[var(--border-hairline)] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="eyebrow text-[var(--ink-primary)]">{t.beforeStart}</span>
             <button
@@ -235,6 +237,7 @@ export function WelcomeScreen({
         <div className="space-y-2.5">
           <button
             type="submit"
+            data-guide="welcome.start"
             className="w-full btn-primary rounded-2xl h-[52px] text-[15px] inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             <span>{t.start}</span>

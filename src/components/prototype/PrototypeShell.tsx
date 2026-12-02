@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ChevronLeft,
+  CircleHelp,
   FileText,
   FlaskConical,
   HeartPulse,
@@ -24,6 +25,30 @@ import { SosScreen } from "./SosScreen";
 import { MedsScreen } from "./MedsScreen";
 import { DocsScreen } from "./DocsScreen";
 import { ProfileScreen } from "./ProfileScreen";
+import { GuideProvider, useGuide } from "@/components/guide/GuideProvider";
+import { GUIDE_COPY } from "@/components/guide/tours";
+
+function GuideButton() {
+  const { openHub, completedCount } = useGuide();
+  const { store } = useKidId();
+  const label = GUIDE_COPY[store.lang].guide;
+  return (
+    <button
+      type="button"
+      onClick={openHub}
+      data-guide="nav.guide"
+      aria-label={label}
+      title={label}
+      className="relative inline-flex items-center gap-1.5 h-8 rounded-full px-2 min-[390px]:pr-3 bg-[var(--teal-50)] text-[var(--teal-700)] text-[12px] font-semibold ring-1 ring-inset ring-[var(--teal-100)] hover:bg-[var(--teal-100)] transition-colors cursor-pointer"
+    >
+      <CircleHelp className="h-4 w-4 shrink-0" />
+      <span className="hidden min-[390px]:inline">{label}</span>
+      {completedCount === 0 && (
+        <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[var(--coral-500)] ring-2 ring-[var(--bg-paper)]" />
+      )}
+    </button>
+  );
+}
 
 function PrototypeInner() {
   const { store, hydrated } = useKidId();
@@ -43,10 +68,10 @@ function PrototypeInner() {
     return () => document.removeEventListener("mousedown", onDown);
   }, [showInfoBanner]);
 
-  const navigate = (tab: TabId) => {
+  const navigate = useCallback((tab: TabId) => {
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
-  };
+  }, []);
 
   if (!hydrated) {
     return (
@@ -71,6 +96,7 @@ function PrototypeInner() {
   ];
 
   return (
+    <GuideProvider onNavigate={navigate}>
     <div className="min-h-dvh bg-[var(--bg-canvas)] md:bg-dots flex justify-center selection:bg-[var(--teal-100)]">
       {/* App frame: full-bleed on phones, centred column on tablets/desktop */}
       <div className="w-full max-w-[var(--app-max)] min-h-dvh bg-[var(--bg-paper)] relative flex flex-col sm:shadow-[0_0_0_1px_var(--border-hairline),0_30px_80px_-20px_rgba(6,34,33,0.18)]">
@@ -89,16 +115,18 @@ function PrototypeInner() {
             <Logo size={28} wordmarkClassName="text-[16px]" />
 
             {/* Prototype info popover */}
-            <div ref={infoRef} className="relative justify-self-end">
+            <div className="justify-self-end flex items-center gap-1.5">
+            <div ref={infoRef} className="relative">
               <button
                 type="button"
                 onClick={() => setShowInfoBanner(!showInfoBanner)}
-                className="inline-flex items-center gap-1.5 h-8 rounded-full pl-2 pr-2.5 bg-[var(--status-warning-bg)] text-[var(--status-warning)] text-[11px] font-bold uppercase tracking-wider ring-1 ring-inset ring-[var(--status-warning)]/15 hover:ring-[var(--status-warning)]/30 transition cursor-pointer"
+                data-guide="nav.beta"
+                className="inline-flex items-center gap-1.5 h-8 rounded-full px-2 min-[420px]:pr-2.5 bg-[var(--status-warning-bg)] text-[var(--status-warning)] text-[11px] font-bold uppercase tracking-wider ring-1 ring-inset ring-[var(--status-warning)]/15 hover:ring-[var(--status-warning)]/30 transition cursor-pointer"
                 aria-label="Test version details"
                 aria-expanded={showInfoBanner}
               >
                 <FlaskConical className="h-3.5 w-3.5 shrink-0" />
-                <span>Beta</span>
+                <span className="hidden min-[420px]:inline">Beta</span>
               </button>
 
               {showInfoBanner && (
@@ -124,6 +152,8 @@ function PrototypeInner() {
                   </p>
                 </div>
               )}
+            </div>
+            <GuideButton />
             </div>
           </div>
         </header>
@@ -152,7 +182,7 @@ function PrototypeInner() {
             aria-label="Primary"
             className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[var(--app-max)] z-40 bg-white/90 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--shadow-nav)] pb-[env(safe-area-inset-bottom)]"
           >
-            <div className="grid grid-cols-6 h-[var(--nav-h)] px-0.5 md:px-4">
+            <div data-guide="nav.tabs" className="grid grid-cols-6 h-[var(--nav-h)] px-0.5 md:px-4">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
@@ -162,6 +192,7 @@ function PrototypeInner() {
                   <button
                     key={item.id}
                     type="button"
+                    data-guide={`nav.tab.${item.id}`}
                     onClick={() => navigate(item.id)}
                     aria-current={isActive ? "page" : undefined}
                     className="group flex flex-col items-center justify-center gap-1 cursor-pointer min-w-0"
@@ -198,6 +229,7 @@ function PrototypeInner() {
         )}
       </div>
     </div>
+    </GuideProvider>
   );
 }
 

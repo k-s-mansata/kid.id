@@ -98,6 +98,7 @@ export function MedsScreen() {
           <button
             type="button"
             onClick={() => setAddOpen(true)}
+            data-guide="meds.add"
             className="btn-primary inline-flex items-center gap-1.5 rounded-full h-10 pl-3 pr-4 text-[13px] cursor-pointer"
           >
             <Plus className="h-4 w-4" />
@@ -107,7 +108,7 @@ export function MedsScreen() {
       />
 
       {/* Country + search */}
-      <div className="card p-4 space-y-3">
+      <div data-guide="meds.country" className="card p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <span className="eyebrow">Compare Equivalents In</span>
           <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--teal-700)]">
@@ -120,7 +121,7 @@ export function MedsScreen() {
           value={country}
           onChange={(code) => setCountry(code as CountryCode)}
         />
-        <div className="relative">
+        <div data-guide="meds.search" className="relative">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-[var(--ink-subtle)]" />
           <input
             type="search"
@@ -140,10 +141,10 @@ export function MedsScreen() {
             No matches for “{query}”
           </div>
         )}
-        {filteredMeds.map((med) => {
+        {filteredMeds.map((med, i) => {
           const localNames = med.equivalents[country] || [];
           return (
-            <article key={med.id} className="card p-4 space-y-3">
+            <article key={med.id} data-guide={i === 0 ? "meds.card" : undefined} className="card p-4 space-y-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="icon-tile">
@@ -167,7 +168,7 @@ export function MedsScreen() {
                 </span>
               </p>
 
-              <div className="flex items-center gap-3 rounded-2xl bg-[var(--teal-25)] ring-1 ring-inset ring-[var(--teal-100)] px-3.5 py-3">
+              <div data-guide={i === 0 ? "meds.equivalent" : undefined} className="flex items-center gap-3 rounded-2xl bg-[var(--teal-25)] ring-1 ring-inset ring-[var(--teal-100)] px-3.5 py-3">
                 <FlagIcon code={country} className="w-6 h-[17px] rounded-[3px] shadow-[0_0_0_0.5px_rgba(0,0,0,0.15)] shrink-0" />
                 <div className="min-w-0">
                   <span className="eyebrow block">{countryLabel}</span>

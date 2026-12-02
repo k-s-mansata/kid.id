@@ -128,6 +128,7 @@ export function DocsScreen() {
           <button
             type="button"
             onClick={() => setAddOpen(true)}
+            data-guide="docs.add"
             className="btn-primary inline-flex items-center gap-1.5 rounded-full h-10 pl-3 pr-4 text-[13px] cursor-pointer"
           >
             <Plus className="h-4 w-4" />
@@ -137,7 +138,7 @@ export function DocsScreen() {
       />
 
       {store.documents.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-[var(--radius-xl)] bg-[var(--bg-surface)] px-6 py-10 text-center border border-dashed border-[var(--border-strong)] space-y-4">
+        <div data-guide="docs.list" className="flex flex-col items-center justify-center rounded-[var(--radius-xl)] bg-[var(--bg-surface)] px-6 py-10 text-center border border-dashed border-[var(--border-strong)] space-y-4">
           <span className="icon-tile h-14 w-14 rounded-2xl">
             <FolderOpen className="h-7 w-7" />
           </span>
@@ -159,13 +160,14 @@ export function DocsScreen() {
           </button>
         </div>
       ) : (
-        <div className="list-group">
-          {store.documents.map((doc) => {
+        <div data-guide="docs.list" className="list-group">
+          {store.documents.map((doc, i) => {
             const meta = CATEGORY_META[doc.category] || CATEGORY_META.Other;
             const Icon = meta.icon;
             return (
               <button
                 key={doc.id}
+                data-guide={i === 0 ? "docs.item" : undefined}
                 type="button"
                 onClick={() => setDetailDoc(doc)}
                 className="list-row items-start cursor-pointer"
@@ -211,7 +213,7 @@ export function DocsScreen() {
         </div>
       )}
 
-      <p className="flex items-start justify-center gap-2 px-4 pt-1 text-center text-[12px] leading-relaxed text-[var(--ink-subtle)]">
+      <p data-guide="docs.privacy" className="flex items-start justify-center gap-2 px-4 pt-1 text-center text-[12px] leading-relaxed text-[var(--ink-subtle)]">
         <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>{t.privacyNote}</span>
       </p>

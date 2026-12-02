@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@reactour/tour": "^3.8.0",
     "@types/qrcode": "^1.5.6",
     "country-flag-icons": "^1.6.20",
     "date-fns": "^4.4.0",

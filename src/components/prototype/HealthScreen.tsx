@@ -242,6 +242,7 @@ export function HealthScreen() {
           <button
             type="button"
             onClick={openAddModal}
+            data-guide="health.add"
             className="btn-primary inline-flex items-center gap-1.5 rounded-full h-10 pl-3 pr-4 text-[13px] cursor-pointer"
           >
             <Plus className="h-4 w-4" />
@@ -251,7 +252,7 @@ export function HealthScreen() {
       />
 
       {/* Vaccination card */}
-      <div className="card-deep card-sheen p-5">
+      <div data-guide="health.card" className="card-deep card-sheen p-5">
         <div className="relative flex items-center justify-between gap-3">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 ring-1 ring-inset ring-white/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-white/90">
             <Syringe className="h-3.5 w-3.5" />
@@ -302,6 +303,7 @@ export function HealthScreen() {
               setImportStep(1);
               setImportOpen(true);
             }}
+            data-guide="health.import"
             className="h-11 rounded-xl bg-white/10 ring-1 ring-inset ring-white/15 text-[13px] font-semibold text-white inline-flex items-center justify-center gap-2 hover:bg-white/15 active:scale-[0.98] transition cursor-pointer"
           >
             <FileUp className="h-4 w-4" />
@@ -310,6 +312,7 @@ export function HealthScreen() {
           <button
             type="button"
             onClick={handleSharePdf}
+            data-guide="health.pdf"
             className="h-11 rounded-xl bg-white text-[13px] font-semibold text-[var(--teal-800)] inline-flex items-center justify-center gap-2 hover:bg-[var(--teal-25)] active:scale-[0.98] transition cursor-pointer"
           >
             <FileDown className="h-4 w-4" />
@@ -319,7 +322,7 @@ export function HealthScreen() {
       </div>
 
       {/* Compare with national schedule */}
-      <section className="card p-4 sm:p-5 space-y-4">
+      <section data-guide="health.compare" className="card p-4 sm:p-5 space-y-4">
         <div className="flex items-center gap-3">
           <span className="icon-tile">
             <Globe2 className="h-5 w-5" />
@@ -375,6 +378,7 @@ export function HealthScreen() {
         <button
           type="button"
           onClick={handleFillSchedule}
+          data-guide="health.fill"
           className="no-print w-full btn-tonal rounded-2xl h-12 text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
         >
           <FileCheck className="h-[18px] w-[18px]" />
@@ -386,7 +390,7 @@ export function HealthScreen() {
 
       {/* Next / due / overdue */}
       {nextVaccines.length > 0 && (
-        <section className="space-y-2.5">
+        <section data-guide="health.next" className="space-y-2.5">
           <h3 className="section-label flex items-center gap-2">
             {t.nextVaccinations}
             <span className="badge badge-warning">{nextVaccines.length}</span>
@@ -423,7 +427,7 @@ export function HealthScreen() {
       )}
 
       {/* Recorded doses */}
-      <section className="space-y-2.5">
+      <section data-guide="health.recorded" className="space-y-2.5">
         <h3 className="section-label flex items-center gap-2">
           {t.recordedDoses}
           <span className="badge badge-success">{doneVaccines.length}</span>

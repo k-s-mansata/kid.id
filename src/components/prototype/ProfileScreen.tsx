@@ -4,6 +4,7 @@ import React, { useRef, useState } from "react";
 import {
   Activity,
   Camera,
+  CircleHelp,
   CheckCircle2,
   ChevronRight,
   Copy,
@@ -39,6 +40,8 @@ import { RouteFlagsBadge } from "@/components/ui/CountryBadge";
 import { FlagIcon } from "@/lib/countries";
 import { useToast } from "@/components/ui/ToastAndConfirm";
 import { ScreenHeader } from "@/components/ui/Screen";
+import { useGuide } from "@/components/guide/GuideProvider";
+import { GUIDE_COPY } from "@/components/guide/tours";
 import { PrivacyModal } from "./PrivacyModal";
 
 function SettingIcon({
@@ -67,6 +70,8 @@ export function ProfileScreen({
     deleteAllData,
   } = useKidId();
   const { showToast, showConfirm } = useToast();
+  const { openHub, completedCount, totalCount } = useGuide();
+  const g = GUIDE_COPY[store.lang];
   const t = UI_COPY[store.lang].profile;
   const profile = store.profile!;
 
@@ -240,7 +245,7 @@ export function ProfileScreen({
       <ScreenHeader title={t.heading} />
 
       {/* Child profile card */}
-      <div className="card overflow-hidden">
+      <div data-guide="profile.card" className="card overflow-hidden">
         <div className="h-16 bg-[var(--grad-deep)]" style={{ background: "var(--grad-deep)" }} />
         <div className="px-5 pb-5">
           <div className="-mt-9 flex items-end justify-between gap-3">
@@ -304,7 +309,7 @@ export function ProfileScreen({
       </div>
 
       {/* Growth */}
-      <section className="card p-4 space-y-4">
+      <section data-guide="profile.growth" className="card p-4 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="icon-tile">
@@ -387,7 +392,7 @@ export function ProfileScreen({
       <section className="space-y-2.5">
         <h3 className="section-label">{t.settings}</h3>
         <div className="list-group">
-          <div className="list-row">
+          <div data-guide="profile.language" className="list-row">
             <div className="flex items-center gap-3">
               <SettingIcon><Globe className="h-4 w-4" /></SettingIcon>
               <span className="text-[15px] font-medium text-[var(--ink-primary)]">{t.language}</span>
@@ -416,6 +421,7 @@ export function ProfileScreen({
             {
               icon: Download,
               label: t.exportBackup,
+              guide: "profile.backup",
               onClick: () => {
                 setEncryptedText("");
                 setBPass1("");
@@ -424,12 +430,13 @@ export function ProfileScreen({
               },
             },
             { icon: Upload, label: t.restoreBackup, onClick: () => setRestoreOpen(true) },
-            { icon: Activity, label: t.activityLog, sub: t.activityLogSub, onClick: () => setActivityOpen(true) },
-            { icon: ShieldCheck, label: t.howWeProtect, onClick: () => setPrivacyOpen(true) },
+            { icon: Activity, label: t.activityLog, sub: t.activityLogSub, guide: "profile.activity", onClick: () => setActivityOpen(true) },
+            { icon: ShieldCheck, label: t.howWeProtect, guide: "profile.privacy", onClick: () => setPrivacyOpen(true) },
+            { icon: CircleHelp, label: g.rowLabel, sub: `${g.rowSub} · ${completedCount}/${totalCount}`, guide: undefined, onClick: openHub },
           ].map((row) => {
             const Icon = row.icon;
             return (
-              <button key={row.label} type="button" onClick={row.onClick} className="list-row cursor-pointer">
+              <button key={row.label} type="button" onClick={row.onClick} data-guide={row.guide} className="list-row cursor-pointer">
                 <div className="flex min-w-0 items-center gap-3 text-left">
                   <SettingIcon><Icon className="h-4 w-4" /></SettingIcon>
                   <div className="min-w-0">
@@ -474,6 +481,7 @@ export function ProfileScreen({
           <button
             type="button"
             onClick={handleDeleteAll}
+            data-guide="profile.delete"
             className="list-row cursor-pointer hover:!bg-[var(--status-danger-bg)]/60"
           >
             <div className="flex items-center gap-3">
