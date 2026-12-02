@@ -9,7 +9,9 @@ import {
   Edit3,
   FileCode2,
   FileDown,
+  Droplet,
   Flame,
+  Languages,
   Lock,
   PhoneCall,
   QrCode,
@@ -18,6 +20,7 @@ import {
   Siren,
   UserPlus,
   Users,
+  WifiOff,
 } from "lucide-react";
 import { useKidId } from "@/context/KidIdContext";
 import { COUNTRIES, formatAge, formatDisplayDate } from "@/lib/data";
@@ -31,6 +34,35 @@ import {
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useToast } from "@/components/ui/ToastAndConfirm";
+import { ScreenHeader } from "@/components/ui/Screen";
+import { PhoneInput, isPhoneValueValid } from "@/components/ui/PhoneInput";
+
+function Fact({
+  label,
+  value,
+  mono,
+  accent,
+  wide,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+  accent?: boolean;
+  wide?: boolean;
+}) {
+  return (
+  <div className={`bg-white px-4 py-3 ${wide ? "col-span-2" : ""}`}>
+    <p className="eyebrow">{label}</p>
+    <p
+      className={`mt-1 text-[14px] leading-snug font-semibold break-words ${
+        mono ? "tabular tracking-wide" : ""
+      } ${accent ? "text-[var(--teal-700)]" : "text-[var(--ink-primary)]"}`}
+    >
+      {value}
+    </p>
+  </div>
+);
+}
 
 export function SosScreen() {
   const {
@@ -186,6 +218,17 @@ export function SosScreen() {
 
   const handleSaveEdit = (e: React.FormEvent) => {
     e.preventDefault();
+    const badPhone = (
+      [
+        ["Doctor phone", editForm.doctorPhone],
+        ["Parent phone", editForm.parentPhone],
+        ["Second contact phone", editForm.secondContactPhone],
+      ] as const
+    ).find(([, v]) => !isPhoneValueValid(v));
+    if (badPhone) {
+      showToast(`${badPhone[0]} is not a valid number`, "warning");
+      return;
+    }
     updateEmergencyCard(editForm);
     setEditOpen(false);
     showToast("Emergency card updated", "success");
@@ -211,30 +254,39 @@ export function SosScreen() {
 
   const cardLocale = cardLang === "ru" ? "ru" : "en";
 
-  return (
-    <div className="animate-screen-enter space-y-5 pb-8">
-      <div className="flex items-center justify-between gap-2 pt-1">
-        <div className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--accent-coral-soft)] text-[var(--accent-coral)]">
-            <ShieldAlert className="h-4 w-4" />
-          </span>
-          <h1 className="font-editorial text-2xl font-medium text-[var(--ink-primary)]">
-            {t.heading}
-          </h1>
-        </div>
-      </div>
 
-      {/* Extensible Emergency Card Language Selector */}
-      <div className="flex items-center justify-between gap-3 bg-[var(--bg-surface)] p-3 rounded-2xl border border-[var(--border-hairline)] shadow-xs">
-        <div>
-          <p className="text-xs font-semibold text-[var(--ink-primary)]">
-            Card Language
-          </p>
-          <p className="text-[11px] text-[var(--ink-muted)]">
-            Select language for emergency translation
-          </p>
+  const actions = [
+    { label: t.showQr, icon: QrCode, onClick: handleOpenQr, primary: true },
+    { label: t.edit, icon: Edit3, onClick: openEditModal },
+    { label: t.lockScreen, icon: Lock, onClick: () => setLockOpen(true) },
+    { label: t.share, icon: Share2, onClick: handleShare },
+    { label: t.pdfTrilingual, icon: FileDown, onClick: handlePdfTrilingual },
+    { label: t.fhir, icon: FileCode2, onClick: handleFhirExport },
+  ];
+
+  return (
+    <div className="stagger space-y-5">
+      <ScreenHeader
+        title={t.heading}
+        icon={
+          <span className="icon-tile icon-tile-coral mt-0.5">
+            <ShieldAlert className="h-5 w-5" />
+          </span>
+        }
+      />
+
+      {/* Card language */}
+      <div className="no-print card flex items-center justify-between gap-3 p-3 pl-4">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Languages className="h-5 w-5 shrink-0 text-[var(--ink-subtle)]" />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[var(--ink-primary)]">Card Language</p>
+            <p className="text-[12px] text-[var(--ink-muted)] truncate">
+              Select language for emergency translation
+            </p>
+          </div>
         </div>
-        <div className="w-44">
+        <div className="w-[150px] shrink-0">
           <CustomSelect
             value={cardLang}
             onChange={(val) => setCardLang(val as SosCardLang)}
@@ -247,300 +299,176 @@ export function SosScreen() {
         </div>
       </div>
 
-      {/* Emergency Card Surface */}
-      <div
-        dir={labels.dir}
-        className="rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-[var(--shadow-card)] overflow-hidden"
-      >
-        <div className="h-1.5 bg-[var(--accent-coral)]" />
-        <div className="p-5 space-y-4">
-          <div>
-            <h2 className="font-editorial text-2xl font-medium text-[var(--ink-primary)]">
-              {profile.fullName || profile.name}
-            </h2>
-            <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-              {labels.dob}: {formatDisplayDate(profile.dob, cardLocale)} ·{" "}
-              {formatAge(profile.dob, cardLocale)}
+      {/* Emergency medical ID card */}
+      <div dir={labels.dir} className="card overflow-hidden shadow-[var(--shadow-raised)]">
+        <div className="relative overflow-hidden px-5 pt-4 pb-5 text-white" style={{ background: "var(--grad-sos)" }}>
+          <div aria-hidden className="pointer-events-none absolute -right-8 -top-12 h-40 w-40 rounded-full border border-white/10" />
+          <div className="relative flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-white/90">
+              <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
+              Medical ID
+            </span>
+            <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider">
+              {cardLang}
+            </span>
+          </div>
+          <h2 className="relative mt-3 font-editorial text-[26px] leading-tight font-semibold">
+            {profile.fullName || profile.name}
+          </h2>
+          <p className="relative mt-1 text-[13px] text-white/85">
+            {labels.dob}: {formatDisplayDate(profile.dob, cardLocale)} · {formatAge(profile.dob, cardLocale)}
+          </p>
+        </div>
+
+        {/* Critical facts */}
+        <div className="grid grid-cols-[auto_1fr] gap-3 p-4 border-b border-[var(--border-hairline)]">
+          <div className="flex min-w-[96px] flex-col items-center justify-center rounded-2xl bg-[var(--coral-50)] ring-1 ring-inset ring-[var(--coral-100)] px-3 py-3">
+            <Droplet className="h-4 w-4 text-[var(--coral-500)]" fill="currentColor" />
+            <p className="mt-1 text-[18px] font-bold leading-tight text-[var(--coral-600)] text-center">
+              {card.bloodType || "—"}
+            </p>
+            <p className="mt-0.5 text-[10.5px] font-bold uppercase tracking-wider text-[var(--coral-600)]/70 text-center">
+              {labels.bloodType}
             </p>
           </div>
-
-          <div className="grid grid-cols-2 gap-3 pt-1">
-            <div className="rounded-2xl bg-[var(--bg-paper)] p-3 border border-[var(--border-hairline)]">
-              <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--ink-muted)]">
-                {labels.bloodType}
-              </p>
-              <p className="mt-1 text-sm font-semibold text-[var(--accent-coral)]">
-                {card.bloodType || "—"}
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-[var(--bg-paper)] p-3 border border-[var(--border-hairline)]">
-              <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--ink-muted)]">
-                {labels.allergies}
-              </p>
-              <p className="mt-1 text-sm font-semibold text-[var(--ink-primary)]">
+          <div className="grid grid-rows-2 gap-2 min-w-0">
+            <div className="rounded-xl bg-[var(--bg-muted)] ring-1 ring-inset ring-[var(--border-hairline)] px-3 py-2 min-w-0">
+              <p className="eyebrow">{labels.allergies}</p>
+              <p className="text-sm font-semibold text-[var(--ink-primary)] truncate">
                 {card.allergies || "None known"}
               </p>
             </div>
-
-            <div className="col-span-2 rounded-2xl bg-[var(--bg-paper)] p-3 border border-[var(--border-hairline)]">
-              <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--ink-muted)]">
-                {labels.conditions}
-              </p>
-              <p className="mt-1 text-sm font-medium text-[var(--ink-primary)]">
+            <div className="rounded-xl bg-[var(--bg-muted)] ring-1 ring-inset ring-[var(--border-hairline)] px-3 py-2 min-w-0">
+              <p className="eyebrow">{labels.conditions}</p>
+              <p className="text-sm font-semibold text-[var(--ink-primary)] truncate">
                 {card.conditions || "None"}
               </p>
             </div>
-
-            {card.medications && (
-              <div className="col-span-2 rounded-2xl bg-[var(--bg-paper)] p-3 border border-[var(--border-hairline)]">
-                <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--ink-muted)]">
-                  {labels.medications}
-                </p>
-                <p className="mt-1 text-sm font-medium text-[var(--ink-primary)]">
-                  {card.medications}
-                </p>
-              </div>
-            )}
-
-            <div className="rounded-2xl bg-[var(--bg-paper)] p-3 border border-[var(--border-hairline)]">
-              <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--ink-muted)]">
-                {labels.pediatrician}
-              </p>
-              <p className="mt-1 text-xs font-semibold text-[var(--ink-primary)]">
-                {card.pediatrician || "—"}
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-[var(--bg-paper)] p-3 border border-[var(--border-hairline)]">
-              <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--ink-muted)]">
-                {labels.doctorPhone}
-              </p>
-              <p className="mt-1 font-mono text-xs font-medium text-[var(--accent-primary)]">
-                {card.doctorPhone || "—"}
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-[var(--bg-paper)] p-3 border border-[var(--border-hairline)]">
-              <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--ink-muted)]">
-                {labels.parent}
-              </p>
-              <p className="mt-1 text-xs font-semibold text-[var(--ink-primary)]">
-                {card.parent || "—"}
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-[var(--bg-paper)] p-3 border border-[var(--border-hairline)]">
-              <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--ink-muted)]">
-                {labels.parentPhone}
-              </p>
-              <p className="mt-1 font-mono text-xs font-medium text-[var(--accent-primary)]">
-                {card.parentPhone || "—"}
-              </p>
-            </div>
-
-            {(card.secondContact || card.secondContactPhone) && (
-              <>
-                <div className="rounded-2xl bg-[var(--bg-paper)] p-3 border border-[var(--border-hairline)]">
-                  <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--ink-muted)]">
-                    {labels.secondContact}
-                  </p>
-                  <p className="mt-1 text-xs font-semibold text-[var(--ink-primary)]">
-                    {card.secondContact || "—"}
-                  </p>
-                </div>
-
-                <div className="rounded-2xl bg-[var(--bg-paper)] p-3 border border-[var(--border-hairline)]">
-                  <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--ink-muted)]">
-                    {labels.secondContactPhone}
-                  </p>
-                  <p className="mt-1 font-mono text-xs font-medium text-[var(--accent-primary)]">
-                    {card.secondContactPhone || "—"}
-                  </p>
-                </div>
-              </>
-            )}
-
-            <div
-              className={`${
-                card.policyNumber ? "col-span-1" : "col-span-2"
-              } rounded-2xl bg-[var(--bg-paper)] p-3 border border-[var(--border-hairline)]`}
-            >
-              <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--ink-muted)]">
-                {labels.insurance}
-              </p>
-              <p className="mt-1 text-xs font-semibold text-[var(--ink-primary)]">
-                {card.insurance || "—"}
-              </p>
-            </div>
-
-            {card.policyNumber && (
-              <div className="rounded-2xl bg-[var(--bg-paper)] p-3 border border-[var(--border-hairline)]">
-                <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--ink-muted)]">
-                  {labels.policyNumber}
-                </p>
-                <p className="mt-1 font-mono text-xs font-semibold text-[var(--ink-primary)]">
-                  {card.policyNumber}
-                </p>
-              </div>
-            )}
-
-            {card.notes && (
-              <div className="col-span-2 rounded-2xl bg-[var(--bg-paper)] p-3 border border-[var(--border-hairline)]">
-                <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--ink-muted)]">
-                  {labels.notes}
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--ink-primary)]">
-                  {card.notes}
-                </p>
-              </div>
-            )}
           </div>
+        </div>
 
-          {/* Country-Specific Emergency Services */}
-          <div className="pt-2 border-t border-[var(--border-hairline)]">
-            <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--ink-muted)] mb-2">
-              {labels.emergencyServices} ({countryMeta.short})
-            </p>
-            <div
-              className="grid gap-2"
-              style={{
-                gridTemplateColumns: `repeat(${countryMeta.emergencyButtons.length}, minmax(0, 1fr))`,
-              }}
-            >
-              {countryMeta.emergencyButtons.map((btn, idx) => {
-                const isFirst = idx === 0;
-                const labelText =
-                  store.lang === "ru" && cardLang === "en"
-                    ? t[btn.kind]
-                    : labels[btn.kind];
-                
-                const IconComponent =
-                  btn.kind === "ambulance"
-                    ? Ambulance
-                    : btn.kind === "police"
-                    ? Siren
-                    : btn.kind === "fire"
-                    ? Flame
-                    : PhoneCall;
+        {/* Details */}
+        <div className="grid grid-cols-2 gap-px bg-[var(--border-hairline)]">
+          {card.medications && <Fact wide label={labels.medications} value={card.medications} />}
+          <Fact label={labels.pediatrician} value={card.pediatrician || "—"} />
+          <Fact label={labels.doctorPhone} value={card.doctorPhone || "—"} mono accent />
+          <Fact label={labels.parent} value={card.parent || "—"} />
+          <Fact label={labels.parentPhone} value={card.parentPhone || "—"} mono accent />
+          {(card.secondContact || card.secondContactPhone) && (
+            <>
+              <Fact label={labels.secondContact} value={card.secondContact || "—"} />
+              <Fact label={labels.secondContactPhone} value={card.secondContactPhone || "—"} mono accent />
+            </>
+          )}
+          <Fact wide={!card.policyNumber} label={labels.insurance} value={card.insurance || "—"} />
+          {card.policyNumber && <Fact label={labels.policyNumber} value={card.policyNumber} mono />}
+          {card.notes && <Fact wide label={labels.notes} value={card.notes} />}
+        </div>
 
-                return (
-                  <a
-                    key={`${btn.kind}-${btn.number}`}
-                    href={`tel:${btn.number}`}
-                    className={`flex flex-col items-center justify-center rounded-2xl py-2.5 px-2 text-center transition-colors ${
-                      isFirst
-                        ? "bg-[var(--accent-coral-soft)] hover:opacity-90"
-                        : "bg-[var(--bg-subtle)] hover:bg-[var(--border-hairline)]"
-                    }`}
-                  >
-                    <IconComponent
-                      className={`h-4 w-4 mb-1 ${
-                        isFirst
-                          ? "text-[var(--accent-coral)]"
-                          : "text-[var(--ink-primary)]"
-                      }`}
-                    />
-                    <span className="text-[11px] font-medium text-[var(--ink-primary)]">
-                      {labelText}
-                    </span>
-                    <span
-                      className={`font-mono text-xs font-bold ${
-                        isFirst
-                          ? "text-[var(--accent-coral)]"
-                          : "text-[var(--ink-primary)]"
-                      }`}
-                    >
-                      {btn.number}
-                    </span>
-                  </a>
-                );
-              })}
-            </div>
+        {/* Emergency services */}
+        <div className="p-4 bg-[var(--bg-muted)] border-t border-[var(--border-hairline)]">
+          <p className="eyebrow mb-2.5">
+            {labels.emergencyServices} · {countryMeta.short}
+          </p>
+          <div
+            className="grid gap-2"
+            style={{
+              gridTemplateColumns: `repeat(${countryMeta.emergencyButtons.length}, minmax(0, 1fr))`,
+            }}
+          >
+            {countryMeta.emergencyButtons.map((btn, idx) => {
+              const isFirst = idx === 0;
+              const labelText =
+                store.lang === "ru" && cardLang === "en" ? t[btn.kind] : labels[btn.kind];
+              const IconComponent =
+                btn.kind === "ambulance"
+                  ? Ambulance
+                  : btn.kind === "police"
+                  ? Siren
+                  : btn.kind === "fire"
+                  ? Flame
+                  : PhoneCall;
+
+              return (
+                <a
+                  key={`${btn.kind}-${btn.number}`}
+                  href={`tel:${btn.number}`}
+                  className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-3 px-1.5 text-center transition active:scale-[0.97] ${
+                    isFirst
+                      ? "btn-coral"
+                      : "bg-white ring-1 ring-inset ring-[var(--border-hairline)] hover:ring-[var(--border-strong)] text-[var(--ink-primary)]"
+                  }`}
+                >
+                  <IconComponent className={`h-5 w-5 mb-0.5 ${isFirst ? "text-white" : "text-[var(--coral-500)]"}`} />
+                  <span className={`text-[12px] font-medium leading-tight truncate max-w-full ${isFirst ? "text-white/90" : "text-[var(--ink-muted)]"}`}>
+                    {labelText}
+                  </span>
+                  <span className="text-[17px] font-bold leading-tight tabular">{btn.number}</span>
+                </a>
+              );
+            })}
           </div>
         </div>
       </div>
 
-      {/* 6 Action Buttons - Uniform identical width and height */}
-      <div className="grid grid-cols-3 gap-2">
-        <button
-          type="button"
-          onClick={openEditModal}
-          className="btn-secondary h-[72px] w-full rounded-2xl p-2 flex flex-col items-center justify-center text-center cursor-pointer shadow-xs"
-        >
-          <Edit3 className="h-4 w-4 mb-1 text-[var(--accent-primary)] shrink-0" />
-          <span className="text-[11px] font-semibold leading-tight line-clamp-2 px-0.5">{t.edit}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={handleOpenQr}
-          className="btn-primary h-[72px] w-full rounded-2xl p-2 flex flex-col items-center justify-center text-center cursor-pointer shadow-xs"
-        >
-          <QrCode className="h-4 w-4 mb-1 shrink-0" />
-          <span className="text-[11px] font-semibold leading-tight line-clamp-2 px-0.5">{t.showQr}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setLockOpen(true)}
-          className="btn-secondary h-[72px] w-full rounded-2xl p-2 flex flex-col items-center justify-center text-center cursor-pointer shadow-xs"
-        >
-          <Lock className="h-4 w-4 mb-1 text-[var(--ink-body)] shrink-0" />
-          <span className="text-[11px] font-semibold leading-tight line-clamp-2 px-0.5">{t.lockScreen}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={handleShare}
-          className="btn-secondary h-[72px] w-full rounded-2xl p-2 flex flex-col items-center justify-center text-center cursor-pointer shadow-xs"
-        >
-          <Share2 className="h-4 w-4 mb-1 text-[var(--ink-body)] shrink-0" />
-          <span className="text-[11px] font-semibold leading-tight line-clamp-2 px-0.5">{t.share}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={handlePdfTrilingual}
-          className="btn-secondary h-[72px] w-full rounded-2xl p-2 flex flex-col items-center justify-center text-center cursor-pointer shadow-xs"
-        >
-          <FileDown className="h-4 w-4 mb-1 text-[var(--ink-body)] shrink-0" />
-          <span className="text-[11px] font-semibold leading-tight line-clamp-2 px-0.5">{t.pdfTrilingual}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={handleFhirExport}
-          className="btn-secondary h-[72px] w-full rounded-2xl p-2 flex flex-col items-center justify-center text-center text-[var(--accent-primary)] border-[var(--accent-primary)]/30 cursor-pointer shadow-xs"
-        >
-          <FileCode2 className="h-4 w-4 mb-1 text-[var(--accent-primary)] shrink-0" />
-          <span className="text-[11px] font-semibold leading-tight line-clamp-2 px-0.5">{t.fhir}</span>
-        </button>
+      {/* Actions */}
+      <div className="no-print grid grid-cols-3 gap-2.5">
+        {actions.map((a) => {
+          const Icon = a.icon;
+          return (
+            <button
+              key={a.label}
+              type="button"
+              onClick={a.onClick}
+              className={`h-[88px] w-full rounded-2xl p-2 flex flex-col items-center justify-center gap-2 text-center cursor-pointer ${
+                a.primary ? "btn-primary" : "btn-secondary"
+              }`}
+            >
+              <span
+                className={`flex h-9 w-9 items-center justify-center rounded-xl ${
+                  a.primary ? "bg-white/15" : "bg-[var(--teal-50)] text-[var(--teal-600)]"
+                }`}
+              >
+                <Icon className="h-[18px] w-[18px]" />
+              </span>
+              <span className="text-[12px] font-semibold leading-tight line-clamp-2 px-0.5">
+                {a.label}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
-      <p className="text-center text-xs text-[var(--ink-muted)]">{t.helper}</p>
+      <p className="no-print flex items-center justify-center gap-2 text-center text-[13px] text-[var(--ink-muted)]">
+        <WifiOff className="h-4 w-4 shrink-0 text-[var(--ink-subtle)]" />
+        {t.helper}
+      </p>
 
-      {/* Trusted Circle */}
-      <div className="rounded-3xl bg-[var(--bg-surface)] p-5 border border-[var(--border-hairline)] shadow-[var(--shadow-card)] space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-[var(--accent-primary)]" />
-            <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
+      {/* Trusted circle */}
+      <section className="no-print card p-4 space-y-3.5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="icon-tile">
+              <Users className="h-5 w-5" />
+            </span>
+            <h3 className="text-[15px] font-semibold text-[var(--ink-primary)]">
               {t.trustedCircle}
             </h3>
           </div>
           <button
             type="button"
             onClick={() => setCircleOpen(true)}
-            className="btn-secondary rounded-full px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+            className="btn-secondary rounded-full h-9 px-3.5 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <UserPlus className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+            <UserPlus className="h-4 w-4 text-[var(--teal-600)]" />
             <span>{t.addPerson}</span>
           </button>
         </div>
 
         {store.trustedCircle.length === 0 ? (
-          <p className="text-xs text-[var(--ink-muted)]">{t.emptyCircle}</p>
+          <p className="rounded-2xl border border-dashed border-[var(--border-strong)] p-4 text-center text-[13px] text-[var(--ink-muted)]">
+            {t.emptyCircle}
+          </p>
         ) : (
           <div className="space-y-2">
             {store.trustedCircle.map((p) => (
@@ -548,27 +476,30 @@ export function SosScreen() {
                 key={p.id}
                 type="button"
                 onClick={() => handleRemovePerson(p.id, p.name)}
-                className="w-full text-left flex items-center justify-between rounded-2xl bg-[var(--bg-paper)] px-3.5 py-2.5 border border-[var(--border-hairline)] hover:border-[var(--status-danger)]/40 transition-colors cursor-pointer group"
+                className="w-full text-left flex items-center gap-3 rounded-2xl bg-[var(--bg-muted)] p-2.5 pr-3.5 ring-1 ring-inset ring-[var(--border-hairline)] hover:ring-[var(--status-danger)]/30 transition cursor-pointer group"
               >
-                <div>
-                  <p className="text-sm font-semibold text-[var(--ink-primary)]">
-                    {p.name}
-                  </p>
-                  <p className="text-xs text-[var(--ink-muted)]">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full avatar-soft text-base">
+                  {p.name.charAt(0).toUpperCase()}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-[var(--ink-primary)]">{p.name}</p>
+                  <p className="truncate text-[12px] text-[var(--ink-muted)]">
                     {p.role} ·{" "}
-                    {p.access === "full" ? "Full access" : "Emergency card only"}
+                    <span className={p.access === "full" ? "font-semibold text-[var(--teal-700)]" : ""}>
+                      {p.access === "full" ? "Full access" : "Emergency card only"}
+                    </span>
                   </p>
                 </div>
-                <span className="text-[11px] text-[var(--ink-subtle)] group-hover:text-[var(--status-danger)] transition-colors">
+                <span className="shrink-0 text-[12px] font-medium text-[var(--ink-subtle)] group-hover:text-[var(--status-danger)] transition-colors">
                   {t.tapToRemove}
                 </span>
               </button>
             ))}
           </div>
         )}
-      </div>
+      </section>
 
-      <div className="space-y-1.5 px-2 text-center text-[11px] leading-relaxed text-[var(--ink-subtle)]">
+      <div className="no-print space-y-1.5 px-3 text-center text-[12px] leading-relaxed text-[var(--ink-subtle)]">
         <p>{t.footer1}</p>
         <p>{t.footer2}</p>
       </div>
@@ -579,7 +510,7 @@ export function SosScreen() {
         onClose={() => setEditOpen(false)}
         title="Emergency card"
       >
-        <form onSubmit={handleSaveEdit} className="space-y-3.5">
+        <form onSubmit={handleSaveEdit} className="space-y-4">
           <CustomSelect
             label="Blood type"
             value={editForm.bloodType || "Unknown"}
@@ -600,7 +531,7 @@ export function SosScreen() {
           />
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label className="field-label">
               Allergies
             </label>
             <input
@@ -610,12 +541,12 @@ export function SosScreen() {
                 setEditForm((prev) => ({ ...prev, allergies: e.target.value }))
               }
               placeholder="e.g. Penicillin, Peanuts (or None known)"
-              className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2 text-sm focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+              className="field"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label className="field-label">
               Medical Conditions
             </label>
             <input
@@ -625,12 +556,12 @@ export function SosScreen() {
                 setEditForm((prev) => ({ ...prev, conditions: e.target.value }))
               }
               placeholder="e.g. Asthma, G6PD deficiency, or None"
-              className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2 text-sm focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+              className="field"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label className="field-label">
               Regular Medications
             </label>
             <input
@@ -640,13 +571,13 @@ export function SosScreen() {
                 setEditForm((prev) => ({ ...prev, medications: e.target.value }))
               }
               placeholder="e.g. Ventolin inhaler 100mcg as needed"
-              className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2 text-sm focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+              className="field"
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label className="field-label">
                 Pediatrician
               </label>
               <input
@@ -656,28 +587,20 @@ export function SosScreen() {
                   setEditForm((prev) => ({ ...prev, pediatrician: e.target.value }))
                 }
                 placeholder="Doctor or Clinic Name"
-                className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2 text-sm focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+                className="field"
               />
             </div>
-            <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                Doctor Phone
-              </label>
-              <input
-                type="tel"
-                value={editForm.doctorPhone}
-                onChange={(e) =>
-                  setEditForm((prev) => ({ ...prev, doctorPhone: e.target.value }))
-                }
-                placeholder="+971 4 000 0000"
-                className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2 text-sm font-mono focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
-              />
-            </div>
+            <PhoneInput
+              label="Doctor Phone"
+              value={editForm.doctorPhone}
+              onChange={(v) => setEditForm((prev) => ({ ...prev, doctorPhone: v }))}
+              defaultCountry={profile.currentCountry}
+            />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label className="field-label">
                 Parent / Primary Contact
               </label>
               <input
@@ -687,28 +610,20 @@ export function SosScreen() {
                   setEditForm((prev) => ({ ...prev, parent: e.target.value }))
                 }
                 placeholder="Parent full name"
-                className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2 text-sm focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+                className="field"
               />
             </div>
-            <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                Parent Phone
-              </label>
-              <input
-                type="tel"
-                value={editForm.parentPhone}
-                onChange={(e) =>
-                  setEditForm((prev) => ({ ...prev, parentPhone: e.target.value }))
-                }
-                placeholder="+971 50 000 0000"
-                className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2 text-sm font-mono focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
-              />
-            </div>
+            <PhoneInput
+              label="Parent Phone"
+              value={editForm.parentPhone}
+              onChange={(v) => setEditForm((prev) => ({ ...prev, parentPhone: v }))}
+              defaultCountry={profile.currentCountry}
+            />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label className="field-label">
                 Second Contact
               </label>
               <input
@@ -718,28 +633,20 @@ export function SosScreen() {
                   setEditForm((prev) => ({ ...prev, secondContact: e.target.value }))
                 }
                 placeholder="Dad / Relative / Nanny"
-                className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2 text-sm focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+                className="field"
               />
             </div>
-            <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
-                Second Contact Phone
-              </label>
-              <input
-                type="tel"
-                value={editForm.secondContactPhone}
-                onChange={(e) =>
-                  setEditForm((prev) => ({ ...prev, secondContactPhone: e.target.value }))
-                }
-                placeholder="+971 50 111 2222"
-                className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2 text-sm font-mono focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
-              />
-            </div>
+            <PhoneInput
+              label="Second Contact Phone"
+              value={editForm.secondContactPhone}
+              onChange={(v) => setEditForm((prev) => ({ ...prev, secondContactPhone: v }))}
+              defaultCountry={profile.currentCountry}
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label className="field-label">
                 Insurance Provider
               </label>
               <input
@@ -749,11 +656,11 @@ export function SosScreen() {
                   setEditForm((prev) => ({ ...prev, insurance: e.target.value }))
                 }
                 placeholder="e.g. Daman / Bupa / AXA"
-                className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2 text-sm focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+                className="field"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label className="field-label">
                 Policy Number
               </label>
               <input
@@ -763,13 +670,13 @@ export function SosScreen() {
                   setEditForm((prev) => ({ ...prev, policyNumber: e.target.value }))
                 }
                 placeholder="e.g. POL-987654321"
-                className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2 text-sm font-mono focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+                className="field tabular"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label className="field-label">
               Special Notes / Instructions
             </label>
             <textarea
@@ -779,13 +686,13 @@ export function SosScreen() {
                 setEditForm((prev) => ({ ...prev, notes: e.target.value }))
               }
               placeholder="Instructions for paramedics, e.g. carries EpiPen in backpack"
-              className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2 text-sm focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+              className="field"
             />
           </div>
 
           <button
             type="submit"
-            className="mt-2 w-full btn-primary rounded-2xl py-3 text-sm font-semibold cursor-pointer"
+            className="w-full btn-primary rounded-2xl h-[52px] text-[15px] cursor-pointer"
           >
             Save
           </button>
@@ -800,15 +707,15 @@ export function SosScreen() {
       >
         <div className="flex flex-col items-center text-center space-y-4">
           {qrDataUrl && (
-            <div className="rounded-3xl bg-white p-4 border border-[var(--border-hairline)] shadow-xs">
+            <div className="rounded-[28px] bg-white p-4 ring-1 ring-[var(--border-hairline)] shadow-[var(--shadow-raised)]">
               <img
                 src={qrDataUrl}
                 alt="Emergency Card QR Code"
-                className="h-56 w-56"
+                className="h-60 w-60 max-w-[70vw] max-h-[70vw]"
               />
             </div>
           )}
-          <p className="text-xs leading-relaxed text-[var(--ink-muted)] max-w-xs">
+          <p className="text-[13px] leading-relaxed text-[var(--ink-muted)] max-w-xs">
             Any phone camera reads it without internet or an app. The QR holds
             only emergency facts — blood type, allergies, medicines, contacts —
             no insurance or notes.
@@ -823,42 +730,42 @@ export function SosScreen() {
         title="Card without unlocking"
       >
         <div className="space-y-5">
-          <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+          <p className="text-[13px] leading-relaxed text-[var(--ink-muted)]">
             Two ways a rescuer or doctor can see vital facts if your phone is
             locked.
           </p>
 
-          <div className="rounded-2xl bg-[var(--bg-paper)] p-4 border border-[var(--border-hairline)] space-y-3">
-            <h4 className="text-sm font-semibold text-[var(--ink-primary)]">
+          <div className="rounded-2xl bg-[var(--bg-muted)] p-4 ring-1 ring-inset ring-[var(--border-hairline)] space-y-3">
+            <h4 className="text-[15px] font-semibold text-[var(--ink-primary)]">
               1. Lock-screen wallpaper
             </h4>
-            <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+            <p className="text-[13px] leading-relaxed text-[var(--ink-muted)]">
               Save the picture and set it as your lock screen: blood type,
               allergies and your phone number will be visible without unlocking.
             </p>
             <button
               type="button"
               onClick={handleDownloadLockscreen}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--bg-deep)] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[var(--bg-deep-elevated)] cursor-pointer"
+              className="w-full btn-deep inline-flex items-center justify-center gap-2 rounded-xl h-12 text-sm cursor-pointer"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-4 w-4" />
               <span>Download picture</span>
             </button>
-            <p className="text-[11px] text-[var(--ink-subtle)]">
+            <p className="text-[12px] text-[var(--ink-subtle)]">
               Contains only blood type, allergies, conditions and emergency
               phone numbers — no passport or insurance details.
             </p>
           </div>
 
-          <div className="rounded-2xl bg-[var(--bg-paper)] p-4 border border-[var(--border-hairline)] space-y-3">
-            <h4 className="text-sm font-semibold text-[var(--ink-primary)]">
+          <div className="rounded-2xl bg-[var(--bg-muted)] p-4 ring-1 ring-inset ring-[var(--border-hairline)] space-y-3">
+            <h4 className="text-[15px] font-semibold text-[var(--ink-primary)]">
               2. Your Medical ID
             </h4>
-            <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+            <p className="text-[13px] leading-relaxed text-[var(--ink-muted)]">
               Add these lines to your phone&apos;s built-in emergency card so
               anyone can open it from the lock screen.
             </p>
-            <div className="text-xs leading-relaxed text-[var(--ink-muted)] space-y-1">
+            <div className="text-[13px] leading-relaxed text-[var(--ink-muted)] space-y-1.5">
               <p>
                 <strong>iPhone:</strong> Health → profile picture → Medical ID →
                 Edit → Medical Notes. Turn on Show When Locked.
@@ -868,18 +775,18 @@ export function SosScreen() {
                 Medical information.
               </p>
             </div>
-            <pre className="whitespace-pre-wrap rounded-xl bg-white p-3 font-mono text-[11px] text-[var(--ink-primary)] border border-[var(--border-hairline)]">
+            <pre className="whitespace-pre-wrap rounded-xl bg-white p-3.5 font-mono text-[12px] leading-relaxed text-[var(--ink-primary)] ring-1 ring-inset ring-[var(--border-hairline)]">
               {medicalIdText}
             </pre>
             <button
               type="button"
               onClick={handleCopyMedicalId}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--accent-soft)] px-4 py-2.5 text-xs font-semibold text-[var(--accent-primary)] hover:bg-[var(--accent-primary)] hover:text-white transition-colors cursor-pointer"
+              className="w-full btn-tonal inline-flex items-center justify-center gap-2 rounded-xl h-12 text-sm cursor-pointer"
             >
-              <Copy className="h-3.5 w-3.5" />
+              <Copy className="h-4 w-4" />
               <span>Copy text</span>
             </button>
-            <p className="text-[11px] text-[var(--ink-subtle)]">
+            <p className="text-[12px] text-[var(--ink-subtle)]">
               The text is in English so a doctor anywhere can read it.
             </p>
           </div>
@@ -894,7 +801,7 @@ export function SosScreen() {
       >
         <form onSubmit={handleAddPerson} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label className="field-label">
               Name
             </label>
             <input
@@ -902,11 +809,11 @@ export function SosScreen() {
               value={personName}
               onChange={(e) => setPersonName(e.target.value)}
               placeholder="Name"
-              className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3.5 py-2.5 text-sm focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+              className="field"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label className="field-label">
               Role
             </label>
             <input
@@ -914,33 +821,25 @@ export function SosScreen() {
               value={personRole}
               onChange={(e) => setPersonRole(e.target.value)}
               placeholder="Dad / nanny / grandma"
-              className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3.5 py-2.5 text-sm focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+              className="field"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1.5">
+            <label className="field-label">
               Access level
             </label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="segmented">
               <button
                 type="button"
                 onClick={() => setPersonAccess("emergency")}
-                className={`rounded-xl py-2.5 text-xs font-semibold border cursor-pointer ${
-                  personAccess === "emergency"
-                    ? "bg-[var(--bg-deep)] text-white border-[var(--bg-deep)]"
-                    : "bg-[var(--bg-paper)] text-[var(--ink-body)] border-[var(--border-hairline)]"
-                }`}
+                data-active={personAccess === "emergency"}
               >
                 Emergency card only
               </button>
               <button
                 type="button"
                 onClick={() => setPersonAccess("full")}
-                className={`rounded-xl py-2.5 text-xs font-semibold border cursor-pointer ${
-                  personAccess === "full"
-                    ? "bg-[var(--bg-deep)] text-white border-[var(--bg-deep)]"
-                    : "bg-[var(--bg-paper)] text-[var(--ink-body)] border-[var(--border-hairline)]"
-                }`}
+                data-active={personAccess === "full"}
               >
                 Full access
               </button>
@@ -948,7 +847,7 @@ export function SosScreen() {
           </div>
           <button
             type="submit"
-            className="w-full rounded-2xl bg-[var(--accent-primary)] px-4 py-3 text-sm font-semibold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer"
+            className="w-full btn-primary rounded-2xl h-[52px] text-[15px] cursor-pointer"
           >
             Save
           </button>

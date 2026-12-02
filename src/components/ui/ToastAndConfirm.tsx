@@ -61,7 +61,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {/* Floating Toast Container */}
       <div
         aria-live="polite"
-        className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 w-[calc(100%-2rem)] max-w-md pointer-events-none"
+        className="no-print fixed top-[calc(env(safe-area-inset-top)+0.75rem)] left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 w-[calc(100%-2rem)] max-w-md pointer-events-none"
       >
         {toasts.map((toast) => {
           const Icon =
@@ -82,7 +82,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           return (
             <div
               key={toast.id}
-              className="pointer-events-auto animate-toast-in flex items-center gap-3 rounded-2xl bg-[var(--bg-surface)] px-4 py-3 text-sm font-medium text-[var(--ink-primary)] border border-[var(--border-hairline)] shadow-[var(--shadow-elevated)]"
+              className="pointer-events-auto animate-toast-in flex items-center gap-3 rounded-2xl bg-[var(--bg-surface)]/95 backdrop-blur-xl pl-3 pr-2 py-2.5 text-sm font-medium text-[var(--ink-primary)] ring-1 ring-[var(--border-hairline)] shadow-[var(--shadow-elevated)]"
             >
               <span
                 className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${accent}`}
@@ -95,7 +95,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 onClick={() =>
                   setToasts((prev) => prev.filter((t) => t.id !== toast.id))
                 }
-                className="text-[var(--ink-subtle)] hover:text-[var(--ink-primary)] transition-colors p-1"
+                className="h-8 w-8 inline-flex shrink-0 items-center justify-center rounded-full text-[var(--ink-subtle)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
                 aria-label="Dismiss notification"
               >
                 <X className="h-4 w-4" />
@@ -108,32 +108,32 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {/* Custom Confirmation Dialog */}
       {confirmState && (
         <div
-          className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-[#0B2E2D]/40 backdrop-blur-[3px] animate-fade-in"
+          className="no-print fixed inset-0 z-[110] flex items-center justify-center p-5 bg-[rgba(6,34,33,0.45)] backdrop-blur-[2px] animate-fade-in"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-sm rounded-3xl bg-[var(--bg-surface)] p-6 border border-[var(--border-hairline)] shadow-[var(--shadow-elevated)] animate-sheet-enter">
-            <h3 className="font-editorial text-xl font-medium text-[var(--ink-primary)]">
+          <div className="w-full max-w-[360px] rounded-[26px] bg-[var(--bg-surface)] p-6 shadow-[var(--shadow-elevated)] animate-dialog-enter">
+            <h3 className="font-editorial text-[21px] leading-tight font-semibold text-[var(--ink-primary)]">
               {confirmState.options.title}
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--ink-muted)]">
+            <p className="mt-2.5 text-sm leading-relaxed text-[var(--ink-muted)]">
               {confirmState.options.description}
             </p>
-            <div className="mt-6 flex items-center justify-end gap-2.5">
+            <div className="mt-6 grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => handleConfirmChoice(false)}
-                className="rounded-xl px-4 py-2.5 text-sm font-medium text-[var(--ink-body)] bg-[var(--bg-subtle)] hover:bg-[var(--border-hairline)] transition-colors cursor-pointer"
+                className="btn-secondary h-12 rounded-2xl px-4 text-sm cursor-pointer"
               >
                 {confirmState.options.cancelLabel || "Cancel"}
               </button>
               <button
                 type="button"
                 onClick={() => handleConfirmChoice(true)}
-                className={`rounded-xl px-4 py-2.5 text-sm font-medium text-white transition-all active:scale-[0.98] cursor-pointer ${
+                className={`h-12 rounded-2xl px-4 text-sm cursor-pointer ${
                   confirmState.options.destructive
-                    ? "bg-[var(--status-danger)] hover:opacity-90"
-                    : "bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)]"
+                    ? "btn-coral"
+                    : "btn-primary"
                 }`}
               >
                 {confirmState.options.confirmLabel || "Confirm"}

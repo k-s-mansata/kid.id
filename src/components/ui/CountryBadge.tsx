@@ -1,4 +1,5 @@
 import React from "react";
+import { ArrowRight } from "lucide-react";
 import { FlagIcon, getCountryShortName } from "@/lib/countries";
 
 export function CountryBadge({
@@ -19,7 +20,7 @@ export function CountryBadge({
 
   const content = (
     <>
-      <FlagIcon code={code} className="w-4 h-3 rounded-[2px] shadow-2xs shrink-0" />
+      <FlagIcon code={code} className="w-4 h-3 rounded-[2px] shadow-[0_0_0_0.5px_rgba(0,0,0,0.12)] shrink-0" />
       <span className="font-medium">{displayText}</span>
     </>
   );
@@ -29,11 +30,8 @@ export function CountryBadge({
       <button
         type="button"
         onClick={onClick}
-        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer border ${
-          selected
-            ? "bg-[var(--accent-primary)] text-white border-[var(--accent-primary)] shadow-xs"
-            : "bg-[var(--bg-surface)] text-[var(--ink-body)] border-[var(--border-hairline)] hover:border-[var(--border-input)] hover:bg-[var(--bg-subtle)]"
-        } ${className}`}
+        data-active={selected}
+        className={`chip ${className}`}
       >
         {content}
       </button>
@@ -42,7 +40,7 @@ export function CountryBadge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium bg-[var(--bg-surface)] text-[var(--ink-body)] border border-[var(--border-hairline)] shadow-2xs ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium bg-[var(--bg-surface)] text-[var(--ink-body)] ring-1 ring-inset ring-[var(--border-hairline)] ${className}`}
     >
       {content}
     </span>
@@ -53,28 +51,38 @@ export function RouteFlagsBadge({
   fromCode,
   toCode,
   className = "",
+  tone = "light",
 }: {
   fromCode: string;
   toCode: string;
   className?: string;
+  tone?: "light" | "glass";
 }) {
   const fromName = getCountryShortName(fromCode);
   const toName = getCountryShortName(toCode);
+  const glass = tone === "glass";
 
   return (
-    <div
-      className={`inline-flex items-center gap-2 rounded-full bg-white/80 backdrop-blur-xs px-3 py-1 text-xs font-medium text-[var(--ink-body)] border border-[var(--border-hairline)] shadow-2xs ${className}`}
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full pl-1.5 pr-2.5 py-1 text-xs font-medium whitespace-nowrap ${
+        glass
+          ? "bg-white/10 text-white ring-1 ring-inset ring-white/15"
+          : "bg-[var(--bg-surface)] text-[var(--ink-body)] ring-1 ring-inset ring-[var(--border-hairline)]"
+      } ${className}`}
     >
-      <div className="flex items-center gap-1.5">
-        <FlagIcon code={fromCode} className="w-4 h-3 rounded-[2px] shadow-2xs" />
+      <span className="inline-flex items-center gap-1.5">
+        <FlagIcon code={fromCode} className="w-[18px] h-[13px] rounded-[3px] shadow-[0_0_0_0.5px_rgba(0,0,0,0.15)]" />
         <span>{fromName}</span>
-      </div>
-      <span className="text-[var(--accent-primary)] font-bold text-xs">➔</span>
-      <div className="flex items-center gap-1.5">
-        <FlagIcon code={toCode} className="w-4 h-3 rounded-[2px] shadow-2xs" />
+      </span>
+      <ArrowRight
+        className={`h-3 w-3 shrink-0 ${glass ? "text-white/60" : "text-[var(--teal-500)]"}`}
+        strokeWidth={2.5}
+      />
+      <span className="inline-flex items-center gap-1.5">
+        <FlagIcon code={toCode} className="w-[18px] h-[13px] rounded-[3px] shadow-[0_0_0_0.5px_rgba(0,0,0,0.15)]" />
         <span>{toName}</span>
-      </div>
-    </div>
+      </span>
+    </span>
   );
 }
 

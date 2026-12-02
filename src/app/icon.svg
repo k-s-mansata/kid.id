@@ -1,6 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="8" fill="#0D7A78"/>
-  <path d="M16 6C11 6 7 8 7 14C7 20 12 25 16 26.5C20 25 25 20 25 14C25 8 21 6 16 6Z" fill="#134E4A" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M16 11V19M12 15H20" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
-  <circle cx="21" cy="11" r="2" fill="#D95338"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="40" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#15827C"/>
+      <stop offset="1" stop-color="#0A4F4B"/>
+    </linearGradient>
+  </defs>
+  <rect width="40" height="40" rx="11" fill="url(#g)"/>
+  <path d="M20 8.5c-2.6 1.6-5.6 2.4-8.5 2.5v8.2c0 5.4 3.6 9.5 8.5 11.8 4.9-2.3 8.5-6.4 8.5-11.8V11c-2.9-.1-5.9-.9-8.5-2.5Z" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M20 15.2v8.6M15.7 19.5h8.6" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="30.5" cy="9.5" r="3.6" fill="#E5533A" stroke="#0E605B" stroke-width="1.6"/>
 </svg>

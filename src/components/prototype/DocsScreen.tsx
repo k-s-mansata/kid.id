@@ -2,10 +2,20 @@
 
 import React, { useRef, useState } from "react";
 import {
+  BookOpen,
+  CalendarClock,
+  ChevronRight,
   FileText,
   FolderOpen,
+  HeartPulse,
+  IdCard,
   Image as ImageIcon,
+  Languages,
+  Lock,
+  Paperclip,
+  Plane,
   Plus,
+  ShieldCheck,
   Trash2,
 } from "lucide-react";
 import { useKidId } from "@/context/KidIdContext";
@@ -15,6 +25,19 @@ import { DocCategory, DocItem } from "@/lib/types";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { useToast } from "@/components/ui/ToastAndConfirm";
+import { ScreenHeader } from "@/components/ui/Screen";
+
+const CATEGORY_META: Record<
+  string,
+  { icon: React.ComponentType<{ className?: string }>; tile: string; text: string }
+> = {
+  Identity: { icon: IdCard, tile: "", text: "text-[var(--teal-700)]" },
+  Medical: { icon: HeartPulse, tile: "icon-tile-coral", text: "text-[var(--coral-600)]" },
+  School: { icon: BookOpen, tile: "icon-tile-warning", text: "text-[var(--status-warning)]" },
+  Visa: { icon: Plane, tile: "bg-[#eef0fb] text-[#4a55a8]", text: "text-[#4a55a8]" },
+  Insurance: { icon: ShieldCheck, tile: "icon-tile-success", text: "text-[var(--status-success)]" },
+  Other: { icon: FileText, tile: "icon-tile-neutral", text: "text-[var(--ink-muted)]" },
+};
 
 const DOC_CATEGORIES: DocCategory[] = [
   "Identity",
@@ -98,84 +121,99 @@ export function DocsScreen() {
   };
 
   return (
-    <div className="animate-screen-enter space-y-4 pb-8">
-      <div className="flex items-center justify-between pt-1">
-        <h1 className="font-editorial text-2xl font-medium text-[var(--ink-primary)]">
-          {t.heading}
-        </h1>
-        <button
-          type="button"
-          onClick={() => setAddOpen(true)}
-          className="shrink-0 btn-primary rounded-full px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          <span>{t.addDocument}</span>
-        </button>
-      </div>
+    <div className="stagger space-y-4">
+      <ScreenHeader
+        title={t.heading}
+        action={
+          <button
+            type="button"
+            onClick={() => setAddOpen(true)}
+            className="btn-primary inline-flex items-center gap-1.5 rounded-full h-10 pl-3 pr-4 text-[13px] cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            <span>{t.addDocument}</span>
+          </button>
+        }
+      />
 
-      {/* Document Cards or Empty State */}
       {store.documents.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-3xl bg-[var(--bg-surface)] p-8 text-center border border-dashed border-[var(--border-hairline)] space-y-3">
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent-primary)] shadow-xs">
-            <FileText className="h-6 w-6" />
+        <div className="flex flex-col items-center justify-center rounded-[var(--radius-xl)] bg-[var(--bg-surface)] px-6 py-10 text-center border border-dashed border-[var(--border-strong)] space-y-4">
+          <span className="icon-tile h-14 w-14 rounded-2xl">
+            <FolderOpen className="h-7 w-7" />
           </span>
-          <div className="space-y-1">
-            <p className="text-sm font-semibold text-[var(--ink-primary)]">
+          <div className="space-y-1.5">
+            <p className="text-[15px] font-semibold text-[var(--ink-primary)]">
               No documents saved yet
             </p>
-            <p className="text-xs text-[var(--ink-muted)] max-w-xs leading-relaxed">
+            <p className="text-[13px] text-[var(--ink-muted)] max-w-xs leading-relaxed">
               Add birth certificates, passports, visas, or school records. Everything stays private in this browser.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setAddOpen(true)}
-            className="btn-primary rounded-xl px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer mt-1"
+            className="btn-primary rounded-full h-11 px-5 text-sm inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-4 w-4" />
             <span>Add first document</span>
           </button>
         </div>
       ) : (
-        <div className="space-y-2.5">
-          {store.documents.map((doc) => (
-            <button
-              key={doc.id}
-              type="button"
-              onClick={() => setDetailDoc(doc)}
-              className="w-full text-left flex items-start justify-between gap-3 rounded-2xl bg-[var(--bg-surface)] p-4 border border-[var(--border-hairline)] shadow-xs hover:border-[var(--accent-primary)]/40 transition-colors cursor-pointer"
-            >
-              <div className="flex items-start gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)]">
-                  <FileText className="h-4 w-4" />
-                </span>
-                <div>
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-primary)]">
-                    {t.categories[doc.category] || doc.category}
+        <div className="list-group">
+          {store.documents.map((doc) => {
+            const meta = CATEGORY_META[doc.category] || CATEGORY_META.Other;
+            const Icon = meta.icon;
+            return (
+              <button
+                key={doc.id}
+                type="button"
+                onClick={() => setDetailDoc(doc)}
+                className="list-row items-start cursor-pointer"
+              >
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className={`icon-tile ${meta.tile}`}>
+                    <Icon className="h-5 w-5" />
                   </span>
-                  <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
-                    {doc.title}
-                  </h3>
-                  <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-                    {doc.languages}
-                    {doc.notes ? ` · ${doc.notes}` : ""}
-                    {doc.expires
-                      ? ` · ${t.expiresPrefix} ${formatDisplayDate(
-                          doc.expires,
-                          store.lang
-                        )}`
-                      : ""}
-                    {doc.fileName ? ` · ${doc.fileName}` : ""}
-                  </p>
+                  <div className="min-w-0">
+                    <span className={`text-[11px] font-bold uppercase tracking-[0.08em] ${meta.text}`}>
+                      {t.categories[doc.category] || doc.category}
+                    </span>
+                    <h3 className="text-[15px] font-semibold leading-snug text-[var(--ink-primary)]">
+                      {doc.title}
+                    </h3>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      <span className="badge badge-neutral">
+                        <Languages className="h-3 w-3" />
+                        {doc.languages}
+                      </span>
+                      {doc.expires && (
+                        <span className="badge badge-warning">
+                          <CalendarClock className="h-3 w-3" />
+                          {t.expiresPrefix} {formatDisplayDate(doc.expires, store.lang)}
+                        </span>
+                      )}
+                      {doc.fileName && (
+                        <span className="badge badge-teal max-w-[160px]">
+                          <Paperclip className="h-3 w-3 shrink-0" />
+                          <span className="truncate">{doc.fileName}</span>
+                        </span>
+                      )}
+                    </div>
+                    {doc.notes && (
+                      <p className="mt-1.5 text-[13px] text-[var(--ink-muted)]">{doc.notes}</p>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </button>
-          ))}
+                <ChevronRight className="mt-3 h-4 w-4 shrink-0 text-[var(--ink-faint)]" />
+              </button>
+            );
+          })}
         </div>
       )}
 
-      <p className="text-center text-[11px] leading-relaxed text-[var(--ink-subtle)] px-2 pt-2">
-        {t.privacyNote}
+      <p className="flex items-start justify-center gap-2 px-4 pt-1 text-center text-[12px] leading-relaxed text-[var(--ink-subtle)]">
+        <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        <span>{t.privacyNote}</span>
       </p>
 
       {/* Modal 10: Document Detail */}
@@ -186,8 +224,8 @@ export function DocsScreen() {
       >
         {detailDoc && (
           <div className="space-y-4">
-            <div className="rounded-2xl bg-[var(--bg-paper)] p-4 border border-[var(--border-hairline)] space-y-1.5">
-              <p className="text-xs text-[var(--ink-muted)]">
+            <div className="rounded-2xl bg-[var(--bg-muted)] p-4 ring-1 ring-inset ring-[var(--border-hairline)] space-y-2">
+              <p className="text-[13px] text-[var(--ink-muted)]">
                 Category:{" "}
                 <strong className="text-[var(--ink-primary)]">
                   {t.categories[detailDoc.category] || detailDoc.category}
@@ -198,18 +236,18 @@ export function DocsScreen() {
                 </strong>
               </p>
               {detailDoc.expires && (
-                <p className="text-xs text-[var(--ink-muted)]">
+                <p className="text-[13px] text-[var(--ink-muted)]">
                   {t.expiresPrefix}:{" "}
                   {formatDisplayDate(detailDoc.expires, store.lang)}
                 </p>
               )}
               {detailDoc.notes && (
-                <p className="text-xs text-[var(--ink-muted)]">
+                <p className="text-[13px] text-[var(--ink-muted)]">
                   {detailDoc.notes}
                 </p>
               )}
               {detailDoc.fileName && (
-                <p className="text-xs font-mono text-[var(--accent-primary)]">
+                <p className="text-[13px] font-medium text-[var(--teal-700)]">
                   File: {detailDoc.fileName}
                 </p>
               )}
@@ -227,7 +265,7 @@ export function DocsScreen() {
             <button
               type="button"
               onClick={handleDeleteDoc}
-              className="w-full btn-coral rounded-2xl py-3 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full btn-danger-ghost rounded-2xl h-[52px] text-[15px] inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <Trash2 className="h-4 w-4" />
               <span>Delete</span>
@@ -244,7 +282,7 @@ export function DocsScreen() {
       >
         <form onSubmit={handleSaveDoc} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label className="field-label">
               Title
             </label>
             <input
@@ -252,25 +290,22 @@ export function DocsScreen() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Birth certificate"
-              className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3.5 py-2.5 text-sm focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+              className="field"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1.5">
+            <label className="field-label">
               Category
             </label>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {DOC_CATEGORIES.map((cat) => (
                 <button
                   key={cat}
                   type="button"
                   onClick={() => setCategory(cat)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-medium border cursor-pointer ${
-                    category === cat
-                      ? "bg-[var(--bg-deep)] text-white border-[var(--bg-deep)]"
-                      : "bg-[var(--bg-paper)] text-[var(--ink-body)] border-[var(--border-hairline)]"
-                  }`}
+                  data-active={category === cat}
+                  className="chip"
                 >
                   {cat}
                 </button>
@@ -280,7 +315,7 @@ export function DocsScreen() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label className="field-label">
                 Languages
               </label>
               <input
@@ -288,7 +323,7 @@ export function DocsScreen() {
                 value={languages}
                 onChange={(e) => setLanguages(e.target.value)}
                 placeholder="RU, EN"
-                className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2.5 text-sm focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+                className="field"
               />
             </div>
             <div>
@@ -298,7 +333,7 @@ export function DocsScreen() {
                 onChange={setExpires}
                 placeholder="YYYY-MM-DD"
               />
-              <p className="mt-1 text-[10px] text-[var(--ink-subtle)]">
+              <p className="field-hint">
                 Optional expiry date
               </p>
             </div>
@@ -321,30 +356,31 @@ export function DocsScreen() {
             <button
               type="button"
               onClick={() => galleryInputRef.current?.click()}
-              className="btn-secondary rounded-xl py-2.5 px-3 text-xs font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="btn-secondary rounded-2xl h-12 px-3 text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
             >
-              <ImageIcon className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+              <ImageIcon className="h-[18px] w-[18px] text-[var(--teal-600)]" />
               <span>Gallery</span>
             </button>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="btn-secondary rounded-xl py-2.5 px-3 text-xs font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="btn-secondary rounded-2xl h-12 px-3 text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
             >
-              <FolderOpen className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+              <FolderOpen className="h-[18px] w-[18px] text-[var(--teal-600)]" />
               <span>Choose file</span>
             </button>
           </div>
 
           {fileName && (
-            <p className="text-xs font-mono text-[var(--accent-primary)]">
+            <p className="flex items-center gap-2 rounded-xl bg-[var(--teal-25)] ring-1 ring-inset ring-[var(--teal-100)] px-3 py-2.5 text-[13px] font-medium text-[var(--teal-700)]">
+              <Paperclip className="h-4 w-4 shrink-0" />
               Attached: {fileName}
             </p>
           )}
 
           <button
             type="submit"
-            className="w-full btn-primary rounded-2xl py-3 text-sm font-semibold cursor-pointer"
+            className="w-full btn-primary rounded-2xl h-[52px] text-[15px] cursor-pointer"
           >
             Save
           </button>

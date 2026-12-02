@@ -497,7 +497,7 @@ export function createDemoStore(): KidIdStore {
       conditions: "None",
       medications: "",
       pediatrician: "Dr. Example, Mediclinic",
-      doctorPhone: "+971 4 000 0000",
+      doctorPhone: "+971 4 555 0100",
       insurance: "Daman",
       policyNumber: "",
       parent: "Mom",

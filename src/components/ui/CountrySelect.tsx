@@ -1,14 +1,143 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useMemo } from "react";
-import { ChevronDown, Search, X } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Check, ChevronDown, Search, X } from "lucide-react";
 import {
   ALL_COUNTRIES,
   PINNED_COUNTRIES,
   OTHER_COUNTRIES,
   FlagIcon,
   getCountryByCode,
+  type CountryItem,
 } from "@/lib/countries";
+import { FloatingPanel } from "./FloatingPanel";
+
+function CountryRow({
+  c,
+  value,
+  onSelect,
+  showDialCode,
+}: {
+  c: CountryItem;
+  value?: string;
+  onSelect: (code: string) => void;
+  showDialCode: boolean;
+}) {
+  const active = value?.toUpperCase() === c.code;
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(c.code)}
+      className={`w-full min-h-11 flex items-center justify-between gap-3 px-2.5 py-2 rounded-xl text-left text-sm transition-colors cursor-pointer ${
+        active
+          ? "bg-[var(--teal-50)] font-semibold text-[var(--teal-700)]"
+          : "text-[var(--ink-body)] hover:bg-[var(--bg-muted)]"
+      }`}
+    >
+      <span className="flex min-w-0 items-center gap-2.5">
+        <FlagIcon
+          code={c.code}
+          className="w-[22px] h-[15px] rounded-[3px] shadow-[0_0_0_0.5px_rgba(0,0,0,0.15)] shrink-0"
+        />
+        <span className="truncate">{c.name}</span>
+      </span>
+      <span className="flex shrink-0 items-center gap-2">
+        <span className="text-[12px] font-medium text-[var(--ink-faint)] tabular">
+          {showDialCode ? c.dialCode : c.code}
+        </span>
+        {active && <Check className="h-4 w-4 text-[var(--teal-600)]" />}
+      </span>
+    </button>
+  );
+}
+
+/** Searchable country list (pinned countries first). Shared by CountrySelect and PhoneInput. */
+export function CountryList({
+  value,
+  onSelect,
+  showDialCode = false,
+  filter,
+}: {
+  value?: string;
+  onSelect: (code: string) => void;
+  showDialCode?: boolean;
+  filter?: (c: CountryItem) => boolean;
+}) {
+  const [search, setSearch] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    // Only auto-focus on pointer devices: on phones it would pop the keyboard.
+    if (window.matchMedia("(pointer: fine)").matches) {
+      const id = setTimeout(() => searchRef.current?.focus(), 30);
+      return () => clearTimeout(id);
+    }
+  }, []);
+
+  const keep = filter ?? (() => true);
+  const results = useMemo(() => {
+    const q = search.trim().toLowerCase().replace(/^\+/, "");
+    if (!q) return null;
+    return ALL_COUNTRIES.filter(
+      (c) =>
+        keep(c) &&
+        (c.name.toLowerCase().includes(q) ||
+          c.code.toLowerCase().includes(q) ||
+          c.dialCode.replace("+", "").startsWith(q))
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
+
+  return (
+    <div className="flex max-h-[inherit] flex-col">
+      <div className="shrink-0 p-2 border-b border-[var(--border-hairline)] bg-[var(--bg-muted)]">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--ink-subtle)]" />
+          <input
+            ref={searchRef}
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search country or code…"
+            className="w-full h-10 rounded-xl border border-[var(--border-input)] bg-white pl-9 pr-9 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] focus:outline-none focus:border-[var(--teal-500)] focus:shadow-[var(--ring-focus)]"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 h-7 w-7 inline-flex items-center justify-center rounded-full text-[var(--ink-subtle)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+              aria-label="Clear search"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5">
+        {results ? (
+          results.length === 0 ? (
+            <div className="px-3 py-6 text-center text-sm text-[var(--ink-subtle)]">
+              No countries found
+            </div>
+          ) : (
+            results.map((c) => <CountryRow key={c.code} c={c} value={value} onSelect={onSelect} showDialCode={showDialCode} />)
+          )
+        ) : (
+          <>
+            {PINNED_COUNTRIES.filter(keep).map((c) => (
+              <CountryRow key={`p-${c.code}`} c={c} value={value} onSelect={onSelect} showDialCode={showDialCode} />
+            ))}
+            <div className="my-1.5 mx-2 border-t border-[var(--border-hairline)]" />
+            {OTHER_COUNTRIES.filter(keep).map((c) => (
+              <CountryRow key={`o-${c.code}`} c={c} value={value} onSelect={onSelect} showDialCode={showDialCode} />
+            ))}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
 
 interface CountrySelectProps {
   value: string;
@@ -28,207 +157,64 @@ export function CountrySelect({
   label,
 }: CountrySelectProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [openUpward, setOpenUpward] = useState(false);
-  const [search, setSearch] = useState("");
-  const containerRef = useRef<HTMLDivElement>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
-  const selectedCountry = useMemo(() => {
-    return value ? getCountryByCode(value) : null;
-  }, [value]);
-
-  const toggleOpen = () => {
-    if (!isOpen && containerRef.current) {
-      const rect = containerRef.current.getBoundingClientRect();
-      const spaceBelow = window.innerHeight - rect.bottom;
-      setOpenUpward(spaceBelow < 280 && rect.top > 250);
-    }
-    setIsOpen(!isOpen);
-  };
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false);
-      }
-    }
-    if (isOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-      setTimeout(() => searchInputRef.current?.focus(), 50);
-    }
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isOpen]);
-
-  const filteredCountries = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return null;
-    return ALL_COUNTRIES.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        c.code.toLowerCase().includes(q) ||
-        c.dialCode.includes(q)
-    );
-  }, [search]);
-
-  const handleSelect = (code: string) => {
-    onChange(code);
-    setIsOpen(false);
-    setSearch("");
-  };
+  const selectedCountry = useMemo(
+    () => (value ? getCountryByCode(value) : null),
+    [value]
+  );
 
   return (
-    <div
-      ref={containerRef}
-      className={`relative inline-block w-full ${isOpen ? "z-40" : ""} ${className}`}
-    >
-      {label && (
-        <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1.5">
-          {label}
-        </label>
-      )}
-      {/* Trigger Button */}
+    <div className={`relative w-full ${className}`}>
+      {label && <label className="field-label">{label}</label>}
       <button
+        ref={triggerRef}
         type="button"
-        onClick={toggleOpen}
-        className={`w-full flex items-center justify-between gap-2 rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2.5 text-sm text-[var(--ink-primary)] hover:border-[var(--accent-primary)] hover:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/20 transition-all cursor-pointer ${buttonClassName}`}
+        onClick={() => setIsOpen((o) => !o)}
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        className={`field field-trigger ${
+          isOpen ? "border-[var(--teal-500)] shadow-[var(--ring-focus)]" : ""
+        } ${buttonClassName}`}
       >
-        <div className="flex items-center gap-2.5 truncate">
+        <span className="flex min-w-0 items-center gap-2.5">
           {selectedCountry ? (
             <>
-              <FlagIcon code={selectedCountry.code} className="w-5 h-3.5 rounded-[2px] shadow-xs" />
+              <FlagIcon
+                code={selectedCountry.code}
+                className="w-[22px] h-[15px] rounded-[3px] shadow-[0_0_0_0.5px_rgba(0,0,0,0.15)] shrink-0"
+              />
               <span className="font-medium truncate">{selectedCountry.name}</span>
-              <span className="text-xs font-mono text-[var(--ink-subtle)]">
-                ({selectedCountry.code})
+              <span className="shrink-0 text-xs font-medium text-[var(--ink-faint)]">
+                {selectedCountry.code}
               </span>
             </>
           ) : (
-            <span className="text-[var(--ink-subtle)]">{placeholder}</span>
+            <span className="text-[var(--ink-faint)]">{placeholder}</span>
           )}
-        </div>
+        </span>
         <ChevronDown
-          className={`h-4 w-4 text-[var(--ink-subtle)] shrink-0 transition-transform duration-200 ${
+          className={`h-[18px] w-[18px] text-[var(--ink-subtle)] shrink-0 transition-transform duration-200 ${
             isOpen ? "rotate-180" : ""
           }`}
         />
       </button>
 
-      {/* Dropdown Popover */}
-      {isOpen && (
-        <div
-          className={`absolute left-0 z-[100] w-full min-w-[260px] max-w-sm rounded-2xl bg-white border border-[var(--border-hairline)] shadow-2xl animate-fade-in overflow-hidden ${
-            openUpward ? "bottom-[calc(100%+6px)]" : "top-[calc(100%+6px)]"
-          }`}
-        >
-          {/* Search Input */}
-          <div className="p-2 border-b border-[var(--border-hairline)] bg-[var(--bg-paper)]">
-            <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--ink-subtle)]" />
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search country..."
-                className="w-full rounded-lg border border-[var(--border-input)] bg-white pl-8 pr-7 py-1.5 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:outline-none focus:border-[var(--accent-primary)]"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch("")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Country List Options */}
-          <div className="max-h-60 overflow-y-auto p-1 text-xs">
-            {filteredCountries ? (
-              // Search results view
-              filteredCountries.length === 0 ? (
-                <div className="px-3 py-4 text-center text-gray-400">
-                  No countries found
-                </div>
-              ) : (
-                filteredCountries.map((c) => (
-                  <button
-                    key={c.code}
-                    type="button"
-                    onClick={() => handleSelect(c.code)}
-                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-left hover:bg-[var(--accent-soft)] transition-colors cursor-pointer ${
-                      value?.toUpperCase() === c.code ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-primary)]" : "text-[var(--ink-body)]"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 truncate">
-                      <FlagIcon code={c.code} />
-                      <span className="truncate">{c.name}</span>
-                    </div>
-                    <span className="font-mono text-[10px] text-gray-400">
-                      {c.code}
-                    </span>
-                  </button>
-                ))
-              )
-            ) : (
-              // Default view with 5 pinned countries at top, divider, then all others
-              <>
-                <div className="space-y-0.5">
-                  {PINNED_COUNTRIES.map((c) => (
-                    <button
-                      key={`pinned-${c.code}`}
-                      type="button"
-                      onClick={() => handleSelect(c.code)}
-                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-left hover:bg-[var(--accent-soft)] transition-colors cursor-pointer ${
-                        value?.toUpperCase() === c.code
-                          ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-primary)]"
-                          : "text-[var(--ink-body)]"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 truncate">
-                        <FlagIcon code={c.code} />
-                        <span className="truncate font-medium">{c.name}</span>
-                      </div>
-                      <span className="font-mono text-[10px] text-gray-400">
-                        {c.code}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-
-                <div className="my-1 border-t border-[var(--border-hairline)]" />
-
-                <div className="space-y-0.5">
-                  {OTHER_COUNTRIES.map((c) => (
-                    <button
-                      key={`all-${c.code}`}
-                      type="button"
-                      onClick={() => handleSelect(c.code)}
-                      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left hover:bg-[var(--bg-paper)] transition-colors cursor-pointer ${
-                        value?.toUpperCase() === c.code
-                          ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-primary)]"
-                          : "text-[var(--ink-body)]"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 truncate">
-                        <FlagIcon code={c.code} />
-                        <span className="truncate">{c.name}</span>
-                      </div>
-                      <span className="font-mono text-[10px] text-gray-400">
-                        {c.code}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      )}
+      <FloatingPanel
+        anchorRef={triggerRef}
+        open={isOpen}
+        onClose={() => setIsOpen(false)}
+        minWidth={280}
+        maxHeight={380}
+      >
+        <CountryList
+          value={value}
+          onSelect={(code) => {
+            onChange(code);
+            setIsOpen(false);
+          }}
+        />
+      </FloatingPanel>
     </div>
   );
 }

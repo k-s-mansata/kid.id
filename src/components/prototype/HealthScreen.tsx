@@ -3,8 +3,10 @@
 import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
-  CalendarClock,
   Check,
+  ChevronRight,
+  Globe2,
+  Syringe,
   CheckCircle2,
   FileDown,
   FileUp,
@@ -30,6 +32,7 @@ import { CountrySelect } from "@/components/ui/CountrySelect";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { getCountryShortName } from "@/lib/countries";
 import { useToast } from "@/components/ui/ToastAndConfirm";
+import { DateChip, ScreenHeader } from "@/components/ui/Screen";
 
 export function HealthScreen() {
   const {
@@ -228,93 +231,105 @@ export function HealthScreen() {
   const activeCountryName =
     store.lang === "ru" ? activeCountryMeta.nameRu : activeCountryMeta.name;
 
-  return (
-    <div className="animate-screen-enter space-y-5 pb-8">
-      <div className="flex items-center justify-between pt-1">
-        <h1 className="font-editorial text-2xl font-medium text-[var(--ink-primary)]">
-          {t.heading}
-        </h1>
-        <button
-          type="button"
-          onClick={openAddModal}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          <span>{t.addRecord}</span>
-        </button>
-      </div>
+  const totalTracked = doneVaccines.length + dueCount + overdueCount;
+  const pct = (n: number) => (totalTracked ? (n / totalTracked) * 100 : 0);
 
-      {/* Light Elegant Vaccination Card */}
-      <div className="rounded-3xl bg-gradient-to-br from-white via-[var(--bg-paper)] to-[var(--accent-soft)]/40 p-5 text-[var(--ink-primary)] border border-[var(--border-hairline)] shadow-[var(--shadow-card)]">
-        <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-primary)] border border-[var(--accent-primary)]/20">
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]" />
+  return (
+    <div className="stagger space-y-5">
+      <ScreenHeader
+        title={t.heading}
+        action={
+          <button
+            type="button"
+            onClick={openAddModal}
+            className="btn-primary inline-flex items-center gap-1.5 rounded-full h-10 pl-3 pr-4 text-[13px] cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            <span>{t.addRecord}</span>
+          </button>
+        }
+      />
+
+      {/* Vaccination card */}
+      <div className="card-deep card-sheen p-5">
+        <div className="relative flex items-center justify-between gap-3">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 ring-1 ring-inset ring-white/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-white/90">
+            <Syringe className="h-3.5 w-3.5" />
             {t.cardLabel}
           </span>
-          <span className="text-xs font-mono text-[var(--ink-subtle)]">
-            ID: {profile.name.slice(0, 3).toUpperCase()}-{(profile.dob || "").replace(/-/g, "").slice(2)}
+          <span className="font-mono text-[12px] text-white/55 tracking-wide">
+            {profile.name.slice(0, 3).toUpperCase()}-{(profile.dob || "").replace(/-/g, "").slice(2)}
           </span>
         </div>
 
-        <h2 className="mt-2.5 font-editorial text-2xl font-medium text-[var(--ink-primary)]">
+        <h2 className="relative mt-4 font-editorial text-[26px] leading-tight font-semibold text-white">
           {profile.fullName || profile.name}
         </h2>
-        <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+        <p className="relative mt-1 text-[13px] text-[var(--ink-on-deep-muted)]">
           {formatDisplayDate(profile.dob, store.lang)}
           {profile.placeOfBirth ? ` · ${profile.placeOfBirth}` : ""}
         </p>
 
-        {/* Counters */}
-        <div className="mt-4 grid grid-cols-3 gap-2.5">
-          <div className="rounded-2xl bg-white p-3 border border-[var(--border-hairline)] shadow-xs">
-            <p className="font-mono text-xl font-semibold text-[var(--status-success)]">{doneVaccines.length}</p>
-            <p className="text-[11px] font-medium text-[var(--ink-muted)]">{t.done}</p>
+        {/* Stacked progress */}
+        {totalTracked > 0 && (
+          <div className="relative mt-5 flex h-2 w-full overflow-hidden rounded-full bg-white/10 gap-0.5">
+            <div className="h-full bg-[#5fd3a0]" style={{ width: `${pct(doneVaccines.length)}%` }} />
+            <div className="h-full bg-[#ffc677]" style={{ width: `${pct(dueCount)}%` }} />
+            <div className="h-full bg-[#ff8a75]" style={{ width: `${pct(overdueCount)}%` }} />
           </div>
-          <div className="rounded-2xl bg-white p-3 border border-[var(--border-hairline)] shadow-xs">
-            <p className="font-mono text-xl font-semibold text-[var(--status-warning)]">{dueCount}</p>
-            <p className="text-[11px] font-medium text-[var(--ink-muted)]">{t.due}</p>
-          </div>
-          <div className="rounded-2xl bg-white p-3 border border-[var(--border-hairline)] shadow-xs">
-            <p className="font-mono text-xl font-semibold text-[var(--status-danger)]">{overdueCount}</p>
-            <p className="text-[11px] font-medium text-[var(--ink-muted)]">
-              {t.overdue}
-            </p>
-          </div>
+        )}
+
+        <div className="relative mt-4 grid grid-cols-3 gap-2">
+          {[
+            { n: doneVaccines.length, label: t.done, dot: "bg-[#5fd3a0]" },
+            { n: dueCount, label: t.due, dot: "bg-[#ffc677]" },
+            { n: overdueCount, label: t.overdue, dot: "bg-[#ff8a75]" },
+          ].map((c) => (
+            <div key={c.label} className="rounded-2xl bg-white/[0.06] ring-1 ring-inset ring-white/10 px-3 py-2.5">
+              <p className="text-[24px] font-semibold leading-none text-white">{c.n}</p>
+              <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-white/65">
+                <span className={`h-1.5 w-1.5 rounded-full ${c.dot}`} />
+                {c.label}
+              </p>
+            </div>
+          ))}
         </div>
 
-        {/* Actions */}
-        <div className="mt-4 flex gap-2.5">
+        <div className="no-print relative mt-4 grid grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={() => {
               setImportStep(1);
               setImportOpen(true);
             }}
-            className="flex-1 btn-secondary rounded-xl py-2.5 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="h-11 rounded-xl bg-white/10 ring-1 ring-inset ring-white/15 text-[13px] font-semibold text-white inline-flex items-center justify-center gap-2 hover:bg-white/15 active:scale-[0.98] transition cursor-pointer"
           >
-            <FileUp className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+            <FileUp className="h-4 w-4" />
             <span>{t.importBtn}</span>
           </button>
           <button
             type="button"
             onClick={handleSharePdf}
-            className="flex-1 btn-primary rounded-xl py-2.5 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="h-11 rounded-xl bg-white text-[13px] font-semibold text-[var(--teal-800)] inline-flex items-center justify-center gap-2 hover:bg-[var(--teal-25)] active:scale-[0.98] transition cursor-pointer"
           >
-            <FileDown className="h-3.5 w-3.5" />
+            <FileDown className="h-4 w-4" />
             <span>{t.sharePdf}</span>
           </button>
         </div>
       </div>
 
       {/* Compare with national schedule */}
-      <div className="rounded-3xl bg-[var(--bg-surface)] p-5 border border-[var(--border-hairline)] shadow-[var(--shadow-card)] space-y-3.5">
-        <div className="flex items-center justify-between">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-            {t.compareWith}
-          </p>
-          <span className="text-[11px] font-medium text-[var(--ink-subtle)]">
-            Active: <span className="font-semibold text-[var(--ink-primary)]">{getCountryShortName(compareCountry)}</span>
+      <section className="card p-4 sm:p-5 space-y-4">
+        <div className="flex items-center gap-3">
+          <span className="icon-tile">
+            <Globe2 className="h-5 w-5" />
           </span>
+          <div className="min-w-0">
+            <p className="text-[15px] font-semibold text-[var(--ink-primary)]">{t.compareWith}</p>
+            <p className="text-[13px] text-[var(--ink-muted)]">
+              {getCountryShortName(compareCountry)}
+            </p>
+          </div>
         </div>
 
         <CountrySelect
@@ -324,57 +339,59 @@ export function HealthScreen() {
         />
 
         {gaps.length === 0 ? (
-          <div className="flex items-center gap-2.5 rounded-2xl bg-[var(--status-success-bg)] p-3.5 text-xs font-medium text-[var(--status-success)]">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <div className="flex items-center gap-3 rounded-2xl bg-[var(--status-success-bg)] p-3.5 text-[13px] font-semibold text-[var(--status-success)]">
+            <CheckCircle2 className="h-5 w-5 shrink-0" />
             <span>{t.noGaps(activeCountryName)}</span>
           </div>
         ) : (
           <div className="space-y-2">
-            <p className="text-xs font-medium text-[var(--ink-body)]">
+            <p className="text-[13px] leading-snug font-medium text-[var(--ink-body)]">
               {t.expectsHeader(activeCountryName)}
             </p>
-            {gaps.map((g, i) => (
-              <div
-                key={`${g.vaccine}-${g.dose}-${i}`}
-                className="flex items-center justify-between gap-2 rounded-2xl bg-[var(--status-warning-bg)] px-3.5 py-2.5 border border-[var(--status-warning)]/15"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <AlertTriangle className="h-3.5 w-3.5 text-[var(--status-warning)] shrink-0" />
-                  <span className="text-xs font-medium text-[var(--ink-primary)] truncate">
-                    {translateVaccineName(g.vaccine, store.lang)} {g.dose}
+            <div className="rounded-2xl ring-1 ring-inset ring-[var(--status-warning)]/15 bg-[var(--status-warning-bg)] divide-y divide-[var(--status-warning)]/10 overflow-hidden">
+              {gaps.map((g, i) => (
+                <div
+                  key={`${g.vaccine}-${g.dose}-${i}`}
+                  className="flex items-center justify-between gap-3 px-3.5 py-2.5"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <AlertTriangle className="h-4 w-4 text-[var(--status-warning)] shrink-0" />
+                    <span className="text-[13px] font-semibold text-[var(--ink-primary)] truncate">
+                      {translateVaccineName(g.vaccine, store.lang)}
+                      <span className="ml-1.5 font-normal text-[var(--ink-muted)]">{g.dose}</span>
+                    </span>
+                  </div>
+                  <span className="shrink-0 text-[12px] font-semibold text-[var(--status-warning)]">
+                    {g.ageLabel} · {t.missingLabel}
                   </span>
                 </div>
-                <span className="font-mono text-[11px] text-[var(--status-warning)] shrink-0">
-                  {g.ageLabel} · {t.missingLabel}
-                </span>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         )}
 
-        <p className="text-[11px] text-[var(--ink-subtle)]">
-          {t.pediatricianNote}
-        </p>
+        <p className="text-[12px] leading-relaxed text-[var(--ink-subtle)]">{t.pediatricianNote}</p>
 
         <button
           type="button"
           onClick={handleFillSchedule}
-          className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--border-hairline)] transition-colors cursor-pointer"
+          className="no-print w-full btn-tonal rounded-2xl h-12 text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
         >
-          <FileCheck className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+          <FileCheck className="h-[18px] w-[18px]" />
           <span>
             {t.fillFromSchedule} · {activeCountryShort}
           </span>
         </button>
-      </div>
+      </section>
 
-      {/* Next / Due / Overdue Vaccinations */}
+      {/* Next / due / overdue */}
       {nextVaccines.length > 0 && (
-        <div className="space-y-2.5">
-          <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-            {t.nextVaccinations} ({nextVaccines.length})
+        <section className="space-y-2.5">
+          <h3 className="section-label flex items-center gap-2">
+            {t.nextVaccinations}
+            <span className="badge badge-warning">{nextVaccines.length}</span>
           </h3>
-          <div className="space-y-2">
+          <div className="list-group">
             {nextVaccines.map((v) => {
               const isOverdue = v.status === "overdue";
               return (
@@ -382,83 +399,72 @@ export function HealthScreen() {
                   key={v.id}
                   type="button"
                   onClick={() => openEditModal(v)}
-                  className="w-full text-left flex items-center justify-between gap-3 rounded-2xl bg-[var(--bg-surface)] p-3.5 border border-[var(--border-hairline)] hover:border-[var(--border-input)] transition-colors cursor-pointer"
+                  className="list-row cursor-pointer"
                 >
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
-                        isOverdue
-                          ? "bg-[var(--status-danger-bg)] text-[var(--status-danger)]"
-                          : "bg-[var(--status-warning-bg)] text-[var(--status-warning)]"
-                      }`}
-                    >
-                      <CalendarClock className="h-4 w-4" />
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-[var(--ink-primary)]">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <DateChip date={v.date} lang={store.lang} tone={isOverdue ? "danger" : "warning"} />
+                    <div className="min-w-0">
+                      <p className="truncate text-[15px] font-semibold text-[var(--ink-primary)]">
                         {translateVaccineName(v.vaccine, store.lang)}
                       </p>
-                      <p className="text-xs text-[var(--ink-muted)]">
+                      <p className="text-[13px] text-[var(--ink-muted)]">
                         {v.dose} · {formatDisplayDate(v.date, store.lang)}
                       </p>
                     </div>
                   </div>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
-                      isOverdue
-                        ? "bg-[var(--status-danger-bg)] text-[var(--status-danger)]"
-                        : "bg-[var(--status-warning-bg)] text-[var(--status-warning)]"
-                    }`}
-                  >
+                  <span className={`badge ${isOverdue ? "badge-danger" : "badge-warning"}`}>
                     {isOverdue ? t.overdue : t.due}
                   </span>
                 </button>
               );
             })}
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Recorded Doses */}
-      <div className="space-y-2.5">
-        <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-          {t.recordedDoses} ({doneVaccines.length})
+      {/* Recorded doses */}
+      <section className="space-y-2.5">
+        <h3 className="section-label flex items-center gap-2">
+          {t.recordedDoses}
+          <span className="badge badge-success">{doneVaccines.length}</span>
         </h3>
-        <div className="space-y-2">
+        <div className="list-group">
           {doneVaccines.map((v) => (
             <button
               key={v.id}
               type="button"
               onClick={() => openEditModal(v)}
-              className="w-full text-left flex items-center justify-between gap-3 rounded-2xl bg-[var(--bg-surface)] p-3.5 border border-[var(--border-hairline)] hover:border-[var(--accent-primary)]/40 transition-colors cursor-pointer"
+              className="list-row cursor-pointer"
             >
-              <div>
-                <p className="text-sm font-semibold text-[var(--ink-primary)]">
-                  {translateVaccineName(v.vaccine, store.lang)}{" "}
-                  <span className="font-mono text-xs font-normal text-[var(--ink-muted)]">
-                    · {v.dose}
-                  </span>
-                </p>
-                <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-                  {formatDisplayDate(v.date, store.lang)}
-                  {v.clinic ? ` · ${v.clinic}` : ""}
-                </p>
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="icon-tile icon-tile-success icon-tile-sm rounded-full">
+                  <Check className="h-4 w-4" strokeWidth={2.75} />
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-[15px] font-semibold text-[var(--ink-primary)]">
+                    {translateVaccineName(v.vaccine, store.lang)}
+                    <span className="ml-1.5 text-[13px] font-medium text-[var(--ink-subtle)]">
+                      {v.dose}
+                    </span>
+                  </p>
+                  <p className="truncate text-[13px] text-[var(--ink-muted)]">
+                    {formatDisplayDate(v.date, store.lang)}
+                    {v.clinic ? ` · ${v.clinic}` : ""}
+                  </p>
+                </div>
               </div>
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--status-success-bg)] text-[var(--status-success)]">
-                <Check className="h-3.5 w-3.5" />
-              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-[var(--ink-faint)]" />
             </button>
           ))}
         </div>
-      </div>
+      </section>
 
-      {/* Bottom Add Record Button */}
       <button
         type="button"
         onClick={openAddModal}
-        className="w-full btn-primary rounded-2xl py-3.5 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+        className="no-print w-full btn-primary rounded-2xl h-[52px] text-[15px] inline-flex items-center justify-center gap-2 cursor-pointer"
       >
-        <Plus className="h-4 w-4" />
+        <Plus className="h-[18px] w-[18px]" />
         <span>{t.addRecord}</span>
       </button>
 
@@ -471,7 +477,7 @@ export function HealthScreen() {
       >
         {importStep === 1 ? (
           <div className="space-y-4">
-            <div className="rounded-2xl bg-[var(--bg-paper)] p-3.5 border border-[var(--border-hairline)] space-y-1">
+            <div className="rounded-2xl bg-[var(--bg-muted)] p-3.5 border border-[var(--border-hairline)] space-y-1">
               <p className="text-xs font-semibold text-[var(--ink-primary)]">
                 Two ways
               </p>
@@ -488,16 +494,16 @@ export function HealthScreen() {
               value={importText}
               onChange={(e) => setImportText(e.target.value)}
               placeholder="Paste certificate text or code…"
-              className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-paper)] p-3.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+              className="field"
             />
             <button
               type="button"
               onClick={handleRecognise}
-              className="w-full rounded-2xl bg-[var(--accent-primary)] px-4 py-3 text-sm font-semibold text-white hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer"
+              className="w-full btn-primary rounded-2xl h-[52px] text-[15px] cursor-pointer"
             >
               Recognise
             </button>
-            <p className="text-center text-[11px] text-[var(--ink-subtle)]">
+            <p className="text-center text-[12px] text-[var(--ink-subtle)]">
               Parsed locally in your browser. Nothing is uploaded.
             </p>
           </div>
@@ -548,14 +554,14 @@ export function HealthScreen() {
               <button
                 type="button"
                 onClick={() => setImportStep(1)}
-                className="flex-1 rounded-2xl bg-[var(--bg-subtle)] px-4 py-3 text-sm font-medium text-[var(--ink-body)] hover:bg-[var(--border-hairline)] cursor-pointer"
+                className="flex-1 btn-secondary rounded-2xl h-[52px] text-[15px] cursor-pointer"
               >
                 Back
               </button>
               <button
                 type="button"
                 onClick={handleAddImported}
-                className="flex-[2] rounded-2xl bg-[var(--accent-primary)] px-4 py-3 text-sm font-semibold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer"
+                className="flex-[2] btn-primary rounded-2xl h-[52px] text-[15px] cursor-pointer"
               >
                 Add {parsedRows.filter((r) => !r.excluded).length} records
               </button>
@@ -570,22 +576,19 @@ export function HealthScreen() {
         onClose={() => setRecordModalOpen(false)}
         title={editingRecord ? "Edit" : "Vaccinations"}
       >
-        <form onSubmit={handleSaveRecord} className="space-y-4">
+        <form onSubmit={handleSaveRecord} className="space-y-5">
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-2">
+            <label className="field-label">
               Vaccinations
             </label>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {VACCINE_OPTIONS.map((v) => (
                 <button
                   key={v}
                   type="button"
                   onClick={() => setFormVaccine(v)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer border ${
-                    formVaccine === v
-                      ? "bg-[var(--bg-deep)] text-white border-[var(--bg-deep)]"
-                      : "bg-[var(--bg-paper)] text-[var(--ink-body)] border-[var(--border-hairline)] hover:bg-[var(--bg-subtle)]"
-                  }`}
+                  data-active={formVaccine === v}
+                  className="chip"
                 >
                   {v}
                 </button>
@@ -595,7 +598,7 @@ export function HealthScreen() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label className="field-label">
                 Dose
               </label>
               <input
@@ -603,7 +606,7 @@ export function HealthScreen() {
                 value={formDose}
                 onChange={(e) => setFormDose(e.target.value)}
                 placeholder="1st / 2nd / booster"
-                className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2.5 text-sm focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+                className="field"
               />
             </div>
             <div>
@@ -613,17 +616,17 @@ export function HealthScreen() {
                 onChange={setFormDate}
                 placeholder="YYYY-MM-DD"
               />
-              <p className="mt-1 text-[10px] text-[var(--ink-subtle)]">
+              <p className="field-hint">
                 Year-month-day, e.g. 2024-09-14
               </p>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1.5">
+            <label className="field-label">
               Status
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="segmented">
               {(
                 [
                   { id: "done", label: "Done" },
@@ -635,11 +638,7 @@ export function HealthScreen() {
                   key={st.id}
                   type="button"
                   onClick={() => setFormStatus(st.id)}
-                  className={`rounded-xl py-2 text-xs font-semibold border transition-colors cursor-pointer ${
-                    formStatus === st.id
-                      ? "bg-[var(--accent-primary)] text-white border-[var(--accent-primary)]"
-                      : "bg-[var(--bg-paper)] text-[var(--ink-body)] border-[var(--border-hairline)]"
-                  }`}
+                  data-active={formStatus === st.id}
                 >
                   {st.label}
                 </button>
@@ -648,7 +647,7 @@ export function HealthScreen() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label className="field-label">
               Clinic
             </label>
             <input
@@ -656,13 +655,13 @@ export function HealthScreen() {
               value={formClinic}
               onChange={(e) => setFormClinic(e.target.value)}
               placeholder="Clinic or hospital name"
-              className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2.5 text-sm focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+              className="field"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label className="field-label">
                 Batch / lot
               </label>
               <input
@@ -670,7 +669,7 @@ export function HealthScreen() {
                 value={formBatch}
                 onChange={(e) => setFormBatch(e.target.value)}
                 placeholder="Optional"
-                className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2.5 text-sm font-mono focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+                className="field tabular"
               />
             </div>
             <div>
@@ -685,7 +684,7 @@ export function HealthScreen() {
 
           <button
             type="submit"
-            className="w-full btn-primary rounded-2xl py-3 text-sm font-semibold cursor-pointer"
+            className="w-full btn-primary rounded-2xl h-[52px] text-[15px] cursor-pointer"
           >
             Save
           </button>
@@ -694,7 +693,7 @@ export function HealthScreen() {
             <button
               type="button"
               onClick={handleDeleteRecord}
-              className="w-full btn-coral rounded-2xl py-3 text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full btn-danger-ghost rounded-2xl h-[52px] text-[15px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Trash2 className="h-4 w-4" />
               <span>Delete</span>

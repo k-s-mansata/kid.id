@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useMemo } from "react";
+import React, { useState, useRef, useMemo } from "react";
+import { FloatingPanel } from "./FloatingPanel";
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from "lucide-react";
 import {
   format,
@@ -42,7 +43,7 @@ export function DatePicker({
   label,
 }: DatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLDivElement>(null);
 
   const selectedDate = useMemo(() => {
     if (!value) return null;
@@ -60,21 +61,6 @@ export function DatePicker({
     }
     setIsOpen((prev) => !prev);
   };
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false);
-      }
-    }
-    if (isOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isOpen]);
 
   const days = useMemo(() => {
     const monthStart = startOfMonth(currentMonth);
@@ -115,37 +101,37 @@ export function DatePicker({
   }, []);
 
   return (
-    <div ref={containerRef} className={`relative inline-block w-full ${className}`}>
+    <div className={`relative w-full ${className}`}>
       {label && (
-        <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1.5">
+        <label className="field-label">
           {label}
         </label>
       )}
       {/* Trigger Button */}
       <div
+        ref={triggerRef}
         role="button"
         tabIndex={0}
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
         onClick={() => !disabled && handleToggle()}
         onKeyDown={(e) => {
           if (!disabled && (e.key === "Enter" || e.key === " ")) {
             handleToggle();
           }
         }}
-        className={`w-full flex items-center justify-between gap-2 rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] hover:border-[var(--accent-primary)] hover:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/20 transition-all cursor-pointer ${
+        className={`field field-trigger ${isOpen ? "border-[var(--teal-500)] shadow-[var(--ring-focus)]" : ""} ${
           disabled ? "opacity-50 cursor-not-allowed" : ""
         }`}
       >
-        <div className="flex items-center gap-2.5 truncate">
-          <CalendarIcon className="h-4 w-4 text-[var(--accent-primary)] shrink-0" />
+        <div className="flex min-w-0 items-center gap-2.5">
+          <CalendarIcon className="h-[18px] w-[18px] text-[var(--teal-600)] shrink-0" />
           {selectedDate ? (
-            <span className="font-mono font-medium text-[var(--ink-primary)]">
+            <span className="font-medium text-[var(--ink-primary)] tabular truncate">
               {format(selectedDate, "d MMM yyyy")}
-              <span className="ml-2 text-xs text-[var(--ink-subtle)] font-normal">
-                ({value})
-              </span>
             </span>
           ) : (
-            <span className="text-[var(--ink-subtle)]">{placeholder}</span>
+            <span className="text-[var(--ink-faint)]">{placeholder}</span>
           )}
         </div>
 
@@ -156,7 +142,8 @@ export function DatePicker({
               e.stopPropagation();
               handleClear();
             }}
-            className="p-1 text-gray-400 hover:text-gray-600 rounded-full"
+            className="-mr-1 h-7 w-7 inline-flex items-center justify-center text-[var(--ink-subtle)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] rounded-full"
+            aria-label="Clear date"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -164,14 +151,21 @@ export function DatePicker({
       </div>
 
       {/* Floating Modern Calendar Popover */}
-      {isOpen && (
-        <div className="absolute left-0 top-[calc(100%+6px)] z-50 w-72 rounded-2xl bg-white border border-[var(--border-hairline)] shadow-2xl p-3.5 animate-fade-in select-none">
+      <FloatingPanel
+        anchorRef={triggerRef}
+        open={isOpen}
+        onClose={() => setIsOpen(false)}
+        width={308}
+        maxHeight={420}
+        className="p-3.5 select-none"
+      >
+        <div>
           {/* Header Controls */}
           <div className="flex items-center justify-between gap-1 mb-3">
             <button
               type="button"
               onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
-              className="p-1 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors"
+              className="h-9 w-9 inline-flex items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)] transition-colors"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -183,7 +177,7 @@ export function DatePicker({
                 onChange={(e) =>
                   setCurrentMonth(setMonth(currentMonth, parseInt(e.target.value, 10)))
                 }
-                className="bg-transparent font-medium text-xs cursor-pointer focus:outline-none rounded px-1 py-0.5 hover:bg-gray-100"
+                className="bg-transparent font-semibold text-sm text-[var(--ink-primary)] cursor-pointer focus:outline-none rounded-lg px-1.5 py-1 hover:bg-[var(--bg-subtle)]"
               >
                 {MONTH_NAMES.map((name, idx) => (
                   <option key={name} value={idx}>
@@ -197,7 +191,7 @@ export function DatePicker({
                 onChange={(e) =>
                   setCurrentMonth(setYear(currentMonth, parseInt(e.target.value, 10)))
                 }
-                className="bg-transparent font-medium text-xs cursor-pointer focus:outline-none rounded px-1 py-0.5 hover:bg-gray-100"
+                className="bg-transparent font-semibold text-sm text-[var(--ink-primary)] cursor-pointer focus:outline-none rounded-lg px-1.5 py-1 hover:bg-[var(--bg-subtle)]"
               >
                 {yearOptions.map((y) => (
                   <option key={y} value={y}>
@@ -210,14 +204,14 @@ export function DatePicker({
             <button
               type="button"
               onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
-              className="p-1 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors"
+              className="h-9 w-9 inline-flex items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)] transition-colors"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
 
           {/* Weekday Labels */}
-          <div className="grid grid-cols-7 gap-1 text-center font-mono text-[10px] font-medium text-gray-400 mb-1">
+          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)] mb-1.5">
             <span>Mo</span>
             <span>Tu</span>
             <span>We</span>
@@ -239,14 +233,14 @@ export function DatePicker({
                   key={day.toISOString()}
                   type="button"
                   onClick={() => handleDayClick(day)}
-                  className={`h-8 w-8 mx-auto flex items-center justify-center rounded-xl font-mono text-xs transition-all cursor-pointer ${
+                  className={`h-9 w-9 mx-auto flex items-center justify-center rounded-full text-[13px] tabular transition-all cursor-pointer ${
                     isSelected
-                      ? "bg-[var(--accent-primary)] text-white font-bold shadow-sm"
+                      ? "bg-[var(--teal-600)] text-white font-semibold shadow-[var(--shadow-teal)]"
                       : inCurrentMonth
                       ? isToday
-                        ? "border border-[var(--accent-primary)] text-[var(--accent-primary)] font-semibold"
-                        : "text-gray-700 hover:bg-gray-100"
-                      : "text-gray-300"
+                        ? "ring-1 ring-inset ring-[var(--teal-500)] text-[var(--teal-700)] font-semibold"
+                        : "text-[var(--ink-body)] hover:bg-[var(--bg-subtle)]"
+                      : "text-[var(--ink-faint)]/60"
                   }`}
                 >
                   {format(day, "d")}
@@ -260,20 +254,20 @@ export function DatePicker({
             <button
               type="button"
               onClick={handleToday}
-              className="text-[var(--accent-primary)] font-medium hover:underline px-1 py-0.5"
+              className="h-9 px-3 rounded-full text-[13px] font-semibold text-[var(--teal-700)] hover:bg-[var(--teal-50)]"
             >
               Today
             </button>
             <button
               type="button"
               onClick={handleClear}
-              className="text-gray-400 hover:text-gray-600 px-1 py-0.5"
+              className="h-9 px-3 rounded-full text-[13px] font-medium text-[var(--ink-subtle)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Clear
             </button>
           </div>
         </div>
-      )}
+      </FloatingPanel>
     </div>
   );
 }

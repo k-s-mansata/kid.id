@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Pill, Plus, Search } from "lucide-react";
+import { FlaskConical, Info, Pill, Plus, Search } from "lucide-react";
 import { useKidId } from "@/context/KidIdContext";
 import { COUNTRIES } from "@/lib/data";
 import { UI_COPY } from "@/lib/i18n";
@@ -10,6 +10,7 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { CountrySelect } from "@/components/ui/CountrySelect";
 import { FlagIcon, getCountryShortName } from "@/lib/countries";
 import { useToast } from "@/components/ui/ToastAndConfirm";
+import { ScreenHeader } from "@/components/ui/Screen";
 
 export function MedsScreen() {
   const { store, addMedicine } = useKidId();
@@ -89,110 +90,105 @@ export function MedsScreen() {
       : countryMeta?.name || country;
 
   return (
-    <div className="animate-screen-enter space-y-4 pb-8">
-      <div className="flex items-center justify-between pt-1">
-        <div>
-          <h1 className="font-editorial text-2xl font-medium text-[var(--ink-primary)]">
-            {t.heading}
-          </h1>
-          <p className="text-xs text-[var(--ink-muted)] mt-0.5">{t.subtitle}</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setAddOpen(true)}
-          className="shrink-0 btn-primary rounded-full px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          <span>{t.addMedicine}</span>
-        </button>
-      </div>
+    <div className="stagger space-y-4">
+      <ScreenHeader
+        title={t.heading}
+        subtitle={t.subtitle}
+        action={
+          <button
+            type="button"
+            onClick={() => setAddOpen(true)}
+            className="btn-primary inline-flex items-center gap-1.5 rounded-full h-10 pl-3 pr-4 text-[13px] cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            <span>{t.addMedicine}</span>
+          </button>
+        }
+      />
 
-      {/* Extensible Country Selector */}
-      <div className="space-y-2.5 bg-[var(--bg-surface)] p-3.5 rounded-2xl border border-[var(--border-hairline)] shadow-xs">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-            Compare Equivalents In
-          </span>
-          <span className="text-xs font-medium text-[var(--accent-primary)] flex items-center gap-1.5">
-            <FlagIcon code={country} />
-            <span>{getCountryShortName(country)}</span>
+      {/* Country + search */}
+      <div className="card p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="eyebrow">Compare Equivalents In</span>
+          <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--teal-700)]">
+            <FlagIcon code={country} className="w-[18px] h-[13px] rounded-[3px] shadow-[0_0_0_0.5px_rgba(0,0,0,0.15)]" />
+            {getCountryShortName(country)}
           </span>
         </div>
-
         <CountrySelect
           placeholder="Select country for equivalents..."
           value={country}
           onChange={(code) => setCountry(code as CountryCode)}
         />
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-[var(--ink-subtle)]" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t.searchPlaceholder}
+            className="field pl-11"
+          />
+        </div>
       </div>
 
-      {/* Search */}
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--ink-subtle)]" />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t.searchPlaceholder}
-          className="w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-surface)] pl-10 pr-4 py-2.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--accent-primary)] focus:outline-none"
-        />
-      </div>
-
-      {/* Medicine Cards */}
-      <div className="space-y-2.5">
+      {/* Medicine cards */}
+      <div className="space-y-3">
+        {filteredMeds.length === 0 && (
+          <div className="rounded-[var(--radius-xl)] border border-dashed border-[var(--border-strong)] p-6 text-center text-[13px] text-[var(--ink-muted)]">
+            <Search className="mx-auto mb-2 h-5 w-5 text-[var(--ink-faint)]" />
+            No matches for “{query}”
+          </div>
+        )}
         {filteredMeds.map((med) => {
           const localNames = med.equivalents[country] || [];
           return (
-            <div
-              key={med.id}
-              className="rounded-2xl bg-[var(--bg-surface)] p-4 border border-[var(--border-hairline)] shadow-xs space-y-2.5"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)]">
-                    <Pill className="h-4 w-4" />
+            <article key={med.id} className="card p-4 space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="icon-tile">
+                    <Pill className="h-5 w-5" />
                   </span>
-                  <div>
-                    <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
+                  <div className="min-w-0">
+                    <h3 className="text-[15px] font-semibold leading-snug text-[var(--ink-primary)]">
                       {med.homeName}
                     </h3>
-                    <p className="text-xs text-[var(--ink-muted)]">
-                      {med.purpose}
-                    </p>
+                    <p className="text-[13px] text-[var(--ink-muted)]">{med.purpose}</p>
                   </div>
                 </div>
-                <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-[10px] font-medium text-[var(--ink-muted)]">
-                  {med.category}
-                </span>
+                <span className="badge badge-neutral shrink-0">{med.category}</span>
               </div>
 
-              <p className="text-xs text-[var(--ink-muted)]">
-                <span className="font-medium text-[var(--ink-body)]">
-                  {t.activeIngredient}
-                </span>{" "}
-                {med.ingredient}
+              <p className="flex items-start gap-2 text-[13px] text-[var(--ink-muted)]">
+                <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ink-faint)]" />
+                <span>
+                  <span className="font-semibold text-[var(--ink-body)]">{t.activeIngredient}</span>{" "}
+                  {med.ingredient}
+                </span>
               </p>
 
-              <div className="rounded-xl bg-[var(--bg-paper)] px-3 py-2 border border-[var(--border-hairline)]">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--ink-subtle)] block">
-                  {countryLabel}
-                </span>
-                <span className="text-xs font-semibold text-[var(--accent-primary)]">
-                  {localNames.length > 0 ? localNames.join(" · ") : "—"}
-                </span>
+              <div className="flex items-center gap-3 rounded-2xl bg-[var(--teal-25)] ring-1 ring-inset ring-[var(--teal-100)] px-3.5 py-3">
+                <FlagIcon code={country} className="w-6 h-[17px] rounded-[3px] shadow-[0_0_0_0.5px_rgba(0,0,0,0.15)] shrink-0" />
+                <div className="min-w-0">
+                  <span className="eyebrow block">{countryLabel}</span>
+                  <span className="text-sm font-semibold text-[var(--teal-700)]">
+                    {localNames.length > 0 ? localNames.join(" · ") : "—"}
+                  </span>
+                </div>
               </div>
 
               {med.safetyNote && (
-                <p className="text-[11px] leading-relaxed text-[var(--ink-subtle)]">
-                  {med.safetyNote}
+                <p className="flex items-start gap-2 text-[12px] leading-relaxed text-[var(--ink-subtle)]">
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span>{med.safetyNote}</span>
                 </p>
               )}
-            </div>
+            </article>
           );
         })}
       </div>
 
-      <p className="text-center text-[11px] text-[var(--ink-subtle)] pt-1">
+      <p className="px-4 pt-1 text-center text-[12px] leading-relaxed text-[var(--ink-subtle)]">
         {t.disclaimer}
       </p>
 
@@ -202,9 +198,9 @@ export function MedsScreen() {
         onClose={() => setAddOpen(false)}
         title="Add medicine"
       >
-        <form onSubmit={handleAddMedicine} className="space-y-3">
+        <form onSubmit={handleAddMedicine} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label className="field-label">
               At home
             </label>
             <input
@@ -212,11 +208,11 @@ export function MedsScreen() {
               value={homeName}
               onChange={(e) => setHomeName(e.target.value)}
               placeholder="Нурофен детский"
-              className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2 text-sm focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+              className="field"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label className="field-label">
               Purpose
             </label>
             <input
@@ -224,11 +220,11 @@ export function MedsScreen() {
               value={purpose}
               onChange={(e) => setPurpose(e.target.value)}
               placeholder="Fever & pain"
-              className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2 text-sm focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+              className="field"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label className="field-label">
               Active ingredient
             </label>
             <input
@@ -236,7 +232,7 @@ export function MedsScreen() {
               value={ingredient}
               onChange={(e) => setIngredient(e.target.value)}
               placeholder="ibuprofen 100 mg/5 ml"
-              className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2 text-sm focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+              className="field"
             />
           </div>
 
@@ -250,7 +246,7 @@ export function MedsScreen() {
             ] as const
           ).map(([label, val, setter]) => (
             <div key={label}>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label className="field-label">
                 {label}
               </label>
               <input
@@ -258,14 +254,14 @@ export function MedsScreen() {
                 value={val}
                 onChange={(e) => setter(e.target.value)}
                 placeholder="names, comma-separated"
-                className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2 text-sm focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+                className="field"
               />
             </div>
           ))}
 
           <button
             type="submit"
-            className="w-full btn-primary rounded-2xl py-3 text-sm font-semibold cursor-pointer"
+            className="w-full btn-primary rounded-2xl h-[52px] text-[15px] cursor-pointer"
           >
             Save
           </button>

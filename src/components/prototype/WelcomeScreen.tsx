@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { ArrowRight, FolderHeart, ShieldCheck } from "lucide-react";
+import { ArrowRight, FolderHeart, Lock, ShieldCheck, CirclePlay } from "lucide-react";
+import { LogoMark } from "@/components/ui/Logo";
 import { useKidId } from "@/context/KidIdContext";
 import { UI_COPY } from "@/lib/i18n";
 import { CountryCode } from "@/lib/types";
@@ -67,57 +68,46 @@ export function WelcomeScreen({
   };
 
   return (
-    <div className="animate-screen-enter space-y-6 pb-10">
-      {/* Header + Language Toggle */}
-      <div className="flex items-center justify-between pt-2">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-primary)] text-white font-editorial text-lg font-medium shadow-xs">
-            K
-          </span>
-          <span className="font-semibold tracking-tight text-[var(--ink-primary)]">
-            KID.ID
-          </span>
-        </div>
-
-        <div className="inline-flex rounded-full bg-[var(--bg-subtle)] p-1 border border-[var(--border-hairline)]">
+    <div className="stagger space-y-6 pb-4">
+      {/* App icon + language */}
+      <div className="flex items-center justify-between pt-1">
+        <LogoMark size={52} className="drop-shadow-[0_8px_16px_rgba(10,89,85,0.25)]" />
+        <div className="segmented w-[112px]" role="group" aria-label="Language">
           {(["en", "ru"] as const).map((code) => (
             <button
               key={code}
               type="button"
               onClick={() => setLang(code)}
-              className={`rounded-full px-3 py-1 text-xs font-medium uppercase transition-all cursor-pointer ${
-                store.lang === code
-                  ? "bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs"
-                  : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-              }`}
+              data-active={store.lang === code}
+              className="uppercase"
             >
-              {code.toUpperCase()}
+              {code}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Hero Title */}
-      <div className="space-y-2">
-        <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[var(--ink-primary)] leading-tight">
+      {/* Hero */}
+      <div className="space-y-3">
+        <h1 className="font-editorial text-[34px] leading-[1.1] font-semibold tracking-[-0.025em] text-[var(--ink-primary)] text-balance">
           {t.title}
         </h1>
-        <p className="text-sm leading-relaxed text-[var(--ink-muted)]">
+        <p className="text-[15px] leading-relaxed text-[var(--ink-muted)] max-w-[38ch]">
           {t.subtitle}
         </p>
       </div>
 
-      {/* Quick Demo Banner */}
-      <div className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--accent-soft)] p-4 border border-[var(--accent-primary)]/20">
-        <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-primary)] text-white shadow-xs">
-            <FolderHeart className="h-4 w-4" />
+      {/* Quick demo */}
+      <div className="card-deep card-sheen p-4">
+        <div className="relative flex items-center gap-3.5">
+          <span className="icon-tile icon-tile-glass h-11 w-11 rounded-[14px]">
+            <FolderHeart className="h-5 w-5" />
           </span>
-          <div>
-            <p className="text-sm font-semibold text-[var(--ink-primary)]">
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-semibold text-white">
               Explore with sample records
             </p>
-            <p className="text-xs text-[var(--ink-muted)]">
+            <p className="mt-0.5 text-[13px] leading-snug text-[var(--ink-on-deep-muted)]">
               Loads Alisa Ivanova (21 vaccines, SOS, docs &amp; meds)
             </p>
           </div>
@@ -125,41 +115,44 @@ export function WelcomeScreen({
         <button
           type="button"
           onClick={handleLoadDemo}
-          className="shrink-0 btn-primary rounded-full px-4 py-2 text-xs font-semibold cursor-pointer"
+          className="relative mt-4 w-full h-12 rounded-2xl bg-white text-[var(--teal-800)] text-[15px] font-semibold inline-flex items-center justify-center gap-2 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.35)] hover:bg-[var(--teal-25)] active:scale-[0.98] transition cursor-pointer"
         >
+          <CirclePlay className="h-[18px] w-[18px] text-[var(--teal-600)]" />
           {t.loadDemo}
         </button>
       </div>
 
-      {/* Onboarding Form */}
-      <form
-        onSubmit={handleStart}
-        className="space-y-5 rounded-3xl bg-[var(--bg-surface)] p-5 sm:p-6 border border-[var(--border-hairline)] shadow-[var(--shadow-card)]"
-      >
+      {/* Divider */}
+      <div className="flex items-center gap-3 px-1" aria-hidden>
+        <span className="h-px flex-1 bg-[var(--border-hairline)]" />
+        <span className="eyebrow">{store.lang === "ru" ? "или" : "or"}</span>
+        <span className="h-px flex-1 bg-[var(--border-hairline)]" />
+      </div>
+
+      {/* Onboarding form */}
+      <form onSubmit={handleStart} className="card p-5 sm:p-6 space-y-6">
         <div className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1.5">
-              {t.childName}
-            </label>
+            <label className="field-label">{t.childName}</label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Alisa"
-              className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none transition-colors"
+              autoComplete="given-name"
+              className="field"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1.5">
-              {t.fullName}
-            </label>
+            <label className="field-label">{t.fullName}</label>
             <input
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Alisa Ivanova"
-              className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none transition-colors"
+              autoComplete="name"
+              className="field"
             />
           </div>
 
@@ -171,26 +164,21 @@ export function WelcomeScreen({
                 onChange={setDob}
                 placeholder="YYYY-MM-DD"
               />
-              <p className="mt-1 text-[11px] text-[var(--ink-subtle)]">
-                {t.dobHint}
-              </p>
+              <p className="field-hint">{t.dobHint}</p>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1.5">
-                {t.pob}
-              </label>
+              <label className="field-label">{t.pob}</label>
               <input
                 type="text"
                 value={pob}
                 onChange={(e) => setPob(e.target.value)}
                 placeholder="Moscow, Russia"
-                className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none transition-colors"
+                className="field"
               />
             </div>
           </div>
 
-          {/* Country Selectors with Flags & Pinned Countries */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <CountrySelect
               label={t.from}
@@ -205,68 +193,67 @@ export function WelcomeScreen({
           </div>
         </div>
 
-        {/* Consent Section */}
-        <div className="pt-4 border-t border-[var(--border-hairline)] space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
-              {t.beforeStart}
-            </span>
+        {/* Consent */}
+        <div className="pt-5 border-t border-[var(--border-hairline)] space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="eyebrow text-[var(--ink-primary)]">{t.beforeStart}</span>
             <button
               type="button"
               onClick={() => setPrivacyOpen(true)}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-primary)] hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-8 -mr-2 px-2 rounded-full text-[13px] font-semibold text-[var(--teal-700)] hover:bg-[var(--teal-50)] cursor-pointer"
             >
-              <ShieldCheck className="h-3.5 w-3.5" />
+              <ShieldCheck className="h-4 w-4" />
               {t.privacyLink}
             </button>
           </div>
 
-          <label className="flex items-start gap-3 rounded-xl bg-[var(--bg-paper)] p-3 border border-[var(--border-hairline)] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={consent1}
-              onChange={(e) => setConsent1(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-[var(--border-input)] accent-[var(--accent-primary)]"
-            />
-            <span className="text-xs leading-relaxed text-[var(--ink-body)]">
-              {t.consent1}
-            </span>
-          </label>
-
-          <label className="flex items-start gap-3 rounded-xl bg-[var(--bg-paper)] p-3 border border-[var(--border-hairline)] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={consent2}
-              onChange={(e) => setConsent2(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-[var(--border-input)] accent-[var(--accent-primary)]"
-            />
-            <span className="text-xs leading-relaxed text-[var(--ink-body)]">
-              {t.consent2}
-            </span>
-          </label>
+          {[
+            { checked: consent1, set: setConsent1, text: t.consent1 },
+            { checked: consent2, set: setConsent2, text: t.consent2 },
+          ].map((c, i) => (
+            <label
+              key={i}
+              className={`flex items-start gap-3 rounded-2xl p-3.5 ring-1 ring-inset cursor-pointer transition-colors ${
+                c.checked
+                  ? "bg-[var(--teal-25)] ring-[var(--teal-200)]"
+                  : "bg-[var(--bg-muted)] ring-[var(--border-hairline)] hover:ring-[var(--border-strong)]"
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={c.checked}
+                onChange={(e) => c.set(e.target.checked)}
+                className="checkbox mt-px"
+              />
+              <span className="text-[13px] leading-relaxed text-[var(--ink-body)]">
+                {c.text}
+              </span>
+            </label>
+          ))}
         </div>
 
-        <div className="space-y-2.5 pt-2">
+        <div className="space-y-2.5">
           <button
             type="submit"
-            className="w-full btn-primary rounded-2xl py-3.5 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full btn-primary rounded-2xl h-[52px] text-[15px] inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             <span>{t.start}</span>
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-[18px] w-[18px]" />
           </button>
 
           <button
             type="button"
             onClick={handleLoadDemo}
-            className="w-full btn-secondary rounded-2xl py-3 text-xs font-semibold cursor-pointer"
+            className="w-full btn-ghost rounded-2xl h-11 text-sm cursor-pointer"
           >
             {t.loadDemo}
           </button>
         </div>
       </form>
 
-      <p className="text-center text-xs leading-relaxed text-[var(--ink-muted)] px-2">
-        {t.footerNotice}
+      <p className="flex items-start justify-center gap-2 text-center text-[12px] leading-relaxed text-[var(--ink-subtle)] px-3">
+        <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        <span>{t.footerNotice}</span>
       </p>
 
       <PrivacyModal open={privacyOpen} onClose={() => setPrivacyOpen(false)} />

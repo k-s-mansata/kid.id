@@ -70,22 +70,22 @@ export function PrivacyModal({
       title="How we protect your data"
       subtitle="Local-first architecture & privacy commitments"
     >
-      <div className="space-y-3.5">
+      <div className="list-group">
         {PRIVACY_ITEMS.map((item) => {
           const Icon = item.icon;
           return (
             <div
               key={item.title}
-              className="flex items-start gap-3.5 rounded-2xl bg-[var(--bg-paper)] p-3.5 border border-[var(--border-hairline)]"
+              className="flex items-start gap-3.5 p-4"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)]">
-                <Icon className="h-4 w-4" />
+              <span className="icon-tile">
+                <Icon className="h-5 w-5" />
               </span>
               <div>
-                <h4 className="text-sm font-semibold text-[var(--ink-primary)]">
+                <h4 className="text-[15px] font-semibold text-[var(--ink-primary)]">
                   {item.title}
                 </h4>
-                <p className="mt-0.5 text-xs leading-relaxed text-[var(--ink-muted)]">
+                <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--ink-muted)]">
                   {item.desc}
                 </p>
               </div>
@@ -93,7 +93,7 @@ export function PrivacyModal({
           );
         })}
       </div>
-      <p className="mt-5 text-center font-mono text-[11px] text-[var(--ink-subtle)]">
+      <p className="mt-5 text-center text-[12px] tabular text-[var(--ink-subtle)]">
         Policy version 2026-11-11 · KID.ID beta · kidid.tilda.ws
       </p>
     </BottomSheet>

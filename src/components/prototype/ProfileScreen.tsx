@@ -11,6 +11,9 @@ import {
   Download,
   Edit3,
   Fingerprint,
+  Lock,
+  School,
+  Weight,
   Globe,
   Plus,
   Ruler,
@@ -35,7 +38,18 @@ import { DatePicker } from "@/components/ui/DatePicker";
 import { RouteFlagsBadge } from "@/components/ui/CountryBadge";
 import { FlagIcon } from "@/lib/countries";
 import { useToast } from "@/components/ui/ToastAndConfirm";
+import { ScreenHeader } from "@/components/ui/Screen";
 import { PrivacyModal } from "./PrivacyModal";
+
+function SettingIcon({
+  children,
+  tone = "",
+}: {
+  children: React.ReactNode;
+  tone?: string;
+}) {
+  return <span className={`icon-tile icon-tile-sm ${tone}`}>{children}</span>;
+}
 
 export function ProfileScreen({
   onDemoLoaded,
@@ -222,24 +236,23 @@ export function ProfileScreen({
   };
 
   return (
-    <div className="animate-screen-enter space-y-4 pb-8">
-      <h1 className="font-editorial text-2xl font-medium text-[var(--ink-primary)] pt-1">
-        {t.heading}
-      </h1>
+    <div className="stagger space-y-5">
+      <ScreenHeader title={t.heading} />
 
-      {/* Child Profile Card */}
-      <div className="rounded-3xl bg-[var(--bg-surface)] p-5 border border-[var(--border-hairline)] shadow-[var(--shadow-card)]">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-start gap-3.5">
+      {/* Child profile card */}
+      <div className="card overflow-hidden">
+        <div className="h-16 bg-[var(--grad-deep)]" style={{ background: "var(--grad-deep)" }} />
+        <div className="px-5 pb-5">
+          <div className="-mt-9 flex items-end justify-between gap-3">
             <div className="relative">
               {profile.photoDataUrl ? (
                 <img
                   src={profile.photoDataUrl}
                   alt={profile.name}
-                  className="h-14 w-14 rounded-2xl object-cover border border-[var(--border-hairline)] shadow-xs"
+                  className="h-[72px] w-[72px] rounded-[22px] object-cover ring-4 ring-white shadow-[var(--shadow-raised)]"
                 />
               ) : (
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl avatar-soft font-editorial text-2xl font-medium shadow-xs">
+                <div className="flex h-[72px] w-[72px] items-center justify-center rounded-[22px] avatar-soft text-[32px] ring-4 ring-white shadow-[var(--shadow-raised)]">
                   {profile.name.charAt(0).toUpperCase()}
                 </div>
               )}
@@ -253,76 +266,68 @@ export function ProfileScreen({
               <button
                 type="button"
                 onClick={() => photoInputRef.current?.click()}
-                className="mt-1.5 w-full btn-secondary rounded-lg px-2 py-1 text-[10px] font-medium inline-flex items-center justify-center gap-1 cursor-pointer"
+                className="absolute -bottom-1.5 -right-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-white text-[var(--teal-700)] ring-1 ring-[var(--border-hairline)] shadow-[var(--shadow-raised)] hover:bg-[var(--teal-25)] cursor-pointer"
+                aria-label={t.photo}
+                title={t.photo}
               >
-                <Camera className="h-3 w-3 text-[var(--accent-primary)]" />
-                <span>{t.photo}</span>
+                <Camera className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="space-y-1">
-              <h2 className="text-base font-semibold text-[var(--ink-primary)]">
-                {profile.fullName || profile.name}
-              </h2>
-              <p className="text-xs text-[var(--ink-muted)]">
-                {formatDisplayDate(profile.dob, store.lang)} ·{" "}
-                {formatAge(profile.dob, store.lang)}
-              </p>
-              {profile.placeOfBirth && (
-                <p className="text-xs text-[var(--ink-muted)]">
-                  {profile.placeOfBirth}
-                </p>
-              )}
-              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                <RouteFlagsBadge
-                  fromCode={profile.fromCountry}
-                  toCode={profile.currentCountry}
-                />
-                {profile.nurserySchool && (
-                  <span className="text-xs text-[var(--ink-muted)]">
-                    · {profile.nurserySchool}
-                  </span>
-                )}
-              </div>
-            </div>
+            <button
+              type="button"
+              onClick={openEditProfile}
+              className="btn-secondary rounded-full h-9 px-3.5 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Edit3 className="h-3.5 w-3.5 text-[var(--teal-600)]" />
+              <span>{t.edit}</span>
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={openEditProfile}
-            className="btn-secondary rounded-full px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
-          >
-            <Edit3 className="h-3 w-3 text-[var(--accent-primary)]" />
-            <span>{t.edit}</span>
-          </button>
+          <h2 className="mt-3.5 font-editorial text-[24px] leading-tight font-semibold text-[var(--ink-primary)]">
+            {profile.fullName || profile.name}
+          </h2>
+          <p className="mt-1 text-[13px] text-[var(--ink-muted)]">
+            {formatDisplayDate(profile.dob, store.lang)} · {formatAge(profile.dob, store.lang)}
+            {profile.placeOfBirth ? ` · ${profile.placeOfBirth}` : ""}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <RouteFlagsBadge fromCode={profile.fromCountry} toCode={profile.currentCountry} />
+            {profile.nurserySchool && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--ink-body)]">
+                <School className="h-3.5 w-3.5 text-[var(--ink-subtle)]" />
+                {profile.nurserySchool}
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Growth Card */}
-      <div className="rounded-3xl bg-[var(--bg-surface)] p-5 border border-[var(--border-hairline)] shadow-[var(--shadow-card)] space-y-3.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Ruler className="h-4 w-4 text-[var(--accent-primary)]" />
-            <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
-              {t.growth}
-            </h3>
+      {/* Growth */}
+      <section className="card p-4 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="icon-tile">
+              <Ruler className="h-5 w-5" />
+            </span>
+            <h3 className="text-[15px] font-semibold text-[var(--ink-primary)]">{t.growth}</h3>
           </div>
           <button
             type="button"
             onClick={() => setGrowthOpen(true)}
-            className="btn-secondary rounded-full px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+            className="btn-secondary rounded-full h-9 px-3.5 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Plus className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+            <Plus className="h-4 w-4 text-[var(--teal-600)]" />
             <span>{t.addMeasurement}</span>
           </button>
         </div>
 
         {store.growth.length === 0 ? (
-          <div className="rounded-2xl bg-[var(--bg-paper)] p-4 text-center border border-dashed border-[var(--border-hairline)] space-y-1">
-            <p className="text-xs font-medium text-[var(--ink-primary)]">
+          <div className="rounded-2xl p-5 text-center border border-dashed border-[var(--border-strong)] space-y-1">
+            <p className="text-sm font-semibold text-[var(--ink-primary)]">
               No measurements recorded yet
             </p>
-            <p className="text-[11px] text-[var(--ink-muted)]">
+            <p className="text-[13px] text-[var(--ink-muted)]">
               Track weight and height milestones for pediatric checkups.
             </p>
           </div>
@@ -330,35 +335,35 @@ export function ProfileScreen({
           <>
             {latestGrowth && (
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="rounded-2xl bg-[var(--bg-paper)] p-3 border border-[var(--border-hairline)]">
-                  <p className="font-mono text-lg font-semibold text-[var(--ink-primary)]">
-                    {latestGrowth.weightKg} kg
-                  </p>
-                  <p className="text-[11px] text-[var(--ink-muted)]">
-                    {formatDisplayDate(latestGrowth.date, store.lang)}
-                  </p>
-                </div>
-                <div className="rounded-2xl bg-[var(--bg-paper)] p-3 border border-[var(--border-hairline)]">
-                  <p className="font-mono text-lg font-semibold text-[var(--ink-primary)]">
-                    {latestGrowth.heightCm} cm
-                  </p>
-                  <p className="text-[11px] text-[var(--ink-muted)]">
-                    {store.growth.length} {t.measurements}
-                  </p>
-                </div>
+                {[
+                  { icon: Weight, value: latestGrowth.weightKg, unit: "kg", sub: formatDisplayDate(latestGrowth.date, store.lang) },
+                  { icon: Ruler, value: latestGrowth.heightCm, unit: "cm", sub: `${store.growth.length} ${t.measurements}` },
+                ].map((m) => {
+                  const Icon = m.icon;
+                  return (
+                    <div key={m.unit} className="rounded-2xl bg-[var(--bg-muted)] ring-1 ring-inset ring-[var(--border-hairline)] p-3.5">
+                      <Icon className="h-4 w-4 text-[var(--teal-500)]" />
+                      <p className="mt-2 text-[24px] font-semibold leading-none text-[var(--ink-primary)]">
+                        {m.value}
+                        <span className="ml-1 text-sm font-medium text-[var(--ink-subtle)]">{m.unit}</span>
+                      </p>
+                      <p className="mt-1.5 text-[12px] text-[var(--ink-muted)]">{m.sub}</p>
+                    </div>
+                  );
+                })}
               </div>
             )}
 
-            <div className="space-y-1.5 divide-y divide-[var(--border-hairline)]">
+            <div className="divide-y divide-[var(--border-hairline)]">
               {(showAllGrowth ? store.growth : store.growth.slice(0, 3)).map((g) => (
                 <div
                   key={g.id}
-                  className="flex items-center justify-between text-xs px-1 py-1.5 text-[var(--ink-muted)] first:pt-0"
+                  className="flex items-center justify-between py-2.5 text-[13px]"
                 >
-                  <span className="font-medium text-[var(--ink-body)]">
-                    {g.weightKg} kg · {g.heightCm} cm
+                  <span className="font-semibold text-[var(--ink-body)] tabular">
+                    {g.weightKg} kg <span className="mx-1 text-[var(--ink-faint)]">·</span> {g.heightCm} cm
                   </span>
-                  <span className="font-mono text-[11px]">
+                  <span className="text-[12px] text-[var(--ink-subtle)] tabular">
                     {formatDisplayDate(g.date, store.lang)}
                   </span>
                 </div>
@@ -369,32 +374,25 @@ export function ProfileScreen({
               <button
                 type="button"
                 onClick={() => setShowAllGrowth(!showAllGrowth)}
-                className="w-full text-center text-xs font-semibold text-[var(--accent-primary)] hover:underline pt-1 cursor-pointer"
+                className="w-full btn-ghost rounded-xl h-10 text-[13px] text-[var(--teal-700)] cursor-pointer"
               >
-                {showAllGrowth
-                  ? "Show less"
-                  : `View all ${store.growth.length} measurements`}
+                {showAllGrowth ? "Show less" : `View all ${store.growth.length} measurements`}
               </button>
             )}
           </>
         )}
-      </div>
+      </section>
 
-      {/* Settings Heading + Card */}
-      <div className="space-y-2.5">
-        <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-          {t.settings}
-        </h3>
-        <div className="rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-[var(--shadow-card)] divide-y divide-[var(--border-hairline)] overflow-hidden">
-          {/* Language Picker with CustomSelect */}
-          <div className="flex items-center justify-between px-5 py-3.5">
+      {/* Settings */}
+      <section className="space-y-2.5">
+        <h3 className="section-label">{t.settings}</h3>
+        <div className="list-group">
+          <div className="list-row">
             <div className="flex items-center gap-3">
-              <Globe className="h-4 w-4 text-[var(--ink-muted)]" />
-              <span className="text-sm font-medium text-[var(--ink-primary)]">
-                {t.language}
-              </span>
+              <SettingIcon><Globe className="h-4 w-4" /></SettingIcon>
+              <span className="text-[15px] font-medium text-[var(--ink-primary)]">{t.language}</span>
             </div>
-            <div className="w-40">
+            <div className="w-[150px]">
               <CustomSelect
                 value={store.lang}
                 onChange={(code) => setLang(code as "en" | "ru")}
@@ -402,95 +400,54 @@ export function ProfileScreen({
                   {
                     value: "en",
                     label: "English",
-                    icon: <FlagIcon code="GB" className="w-4 h-3 rounded-[2px]" />,
+                    icon: <FlagIcon code="GB" className="w-[18px] h-[13px] rounded-[3px]" />,
                   },
                   {
                     value: "ru",
                     label: "Русский",
-                    icon: <FlagIcon code="RU" className="w-4 h-3 rounded-[2px]" />,
+                    icon: <FlagIcon code="RU" className="w-[18px] h-[13px] rounded-[3px]" />,
                   },
                 ]}
               />
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setEncryptedText("");
-              setBPass1("");
-              setBPass2("");
-              setBackupOpen(true);
-            }}
-            className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-[var(--bg-paper)] transition-colors cursor-pointer"
-          >
-            <div className="flex items-center gap-3">
-              <Download className="h-4 w-4 text-[var(--ink-muted)]" />
-              <span className="text-sm font-medium text-[var(--ink-primary)]">
-                {t.exportBackup}
-              </span>
-            </div>
-            <ChevronRight className="h-4 w-4 text-[var(--ink-subtle)]" />
-          </button>
+          {[
+            {
+              icon: Download,
+              label: t.exportBackup,
+              onClick: () => {
+                setEncryptedText("");
+                setBPass1("");
+                setBPass2("");
+                setBackupOpen(true);
+              },
+            },
+            { icon: Upload, label: t.restoreBackup, onClick: () => setRestoreOpen(true) },
+            { icon: Activity, label: t.activityLog, sub: t.activityLogSub, onClick: () => setActivityOpen(true) },
+            { icon: ShieldCheck, label: t.howWeProtect, onClick: () => setPrivacyOpen(true) },
+          ].map((row) => {
+            const Icon = row.icon;
+            return (
+              <button key={row.label} type="button" onClick={row.onClick} className="list-row cursor-pointer">
+                <div className="flex min-w-0 items-center gap-3 text-left">
+                  <SettingIcon><Icon className="h-4 w-4" /></SettingIcon>
+                  <div className="min-w-0">
+                    <p className="text-[15px] font-medium text-[var(--ink-primary)]">{row.label}</p>
+                    {row.sub && <p className="text-[12px] text-[var(--ink-muted)]">{row.sub}</p>}
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 shrink-0 text-[var(--ink-faint)]" />
+              </button>
+            );
+          })}
 
-          <button
-            type="button"
-            onClick={() => setRestoreOpen(true)}
-            className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-[var(--bg-paper)] transition-colors cursor-pointer"
-          >
-            <div className="flex items-center gap-3">
-              <Upload className="h-4 w-4 text-[var(--ink-muted)]" />
-              <span className="text-sm font-medium text-[var(--ink-primary)]">
-                {t.restoreBackup}
-              </span>
-            </div>
-            <ChevronRight className="h-4 w-4 text-[var(--ink-subtle)]" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActivityOpen(true)}
-            className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-[var(--bg-paper)] transition-colors cursor-pointer"
-          >
-            <div className="flex items-center gap-3 text-left">
-              <Activity className="h-4 w-4 text-[var(--ink-muted)]" />
-              <div>
-                <p className="text-sm font-medium text-[var(--ink-primary)]">
-                  {t.activityLog}
-                </p>
-                <p className="text-[11px] text-[var(--ink-muted)]">
-                  {t.activityLogSub}
-                </p>
-              </div>
-            </div>
-            <ChevronRight className="h-4 w-4 text-[var(--ink-subtle)]" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setPrivacyOpen(true)}
-            className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-[var(--bg-paper)] transition-colors cursor-pointer"
-          >
-            <div className="flex items-center gap-3">
-              <ShieldCheck className="h-4 w-4 text-[var(--ink-muted)]" />
-              <span className="text-sm font-medium text-[var(--ink-primary)]">
-                {t.howWeProtect}
-              </span>
-            </div>
-            <ChevronRight className="h-4 w-4 text-[var(--ink-subtle)]" />
-          </button>
-
-          {/* Disabled Biometric Toggle */}
-          <div className="flex items-center justify-between px-5 py-3.5 opacity-60">
-            <div className="flex items-center gap-3">
-              <Fingerprint className="h-4 w-4 text-[var(--ink-muted)]" />
-              <div>
-                <p className="text-sm font-medium text-[var(--ink-primary)]">
-                  {t.biometric}
-                </p>
-                <p className="text-[11px] text-[var(--ink-muted)]">
-                  {t.biometricSub}
-                </p>
+          <div className="list-row">
+            <div className="flex min-w-0 items-center gap-3 opacity-60">
+              <SettingIcon tone="icon-tile-neutral"><Fingerprint className="h-4 w-4" /></SettingIcon>
+              <div className="min-w-0">
+                <p className="text-[15px] font-medium text-[var(--ink-primary)]">{t.biometric}</p>
+                <p className="text-[12px] text-[var(--ink-muted)]">{t.biometricSub}</p>
               </div>
             </div>
             <button
@@ -499,45 +456,38 @@ export function ProfileScreen({
               aria-checked={false}
               disabled
               aria-label={t.biometric}
-              className="h-5 w-9 rounded-full bg-[var(--border-input)] p-0.5 cursor-not-allowed"
+              className="h-[30px] w-[50px] shrink-0 rounded-full bg-[var(--border-strong)] p-[3px] cursor-not-allowed opacity-70"
             >
-              <span className="block h-4 w-4 rounded-full bg-white" />
+              <span className="block h-6 w-6 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.2)]" />
             </button>
           </div>
+        </div>
 
-          <button
-            type="button"
-            onClick={handleLoadDemo}
-            className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-[var(--bg-paper)] transition-colors cursor-pointer"
-          >
+        <div className="list-group">
+          <button type="button" onClick={handleLoadDemo} className="list-row cursor-pointer">
             <div className="flex items-center gap-3">
-              <Database className="h-4 w-4 text-[var(--accent-primary)]" />
-              <span className="text-sm font-medium text-[var(--accent-primary)]">
-                {t.loadDemo}
-              </span>
+              <SettingIcon><Database className="h-4 w-4" /></SettingIcon>
+              <span className="text-[15px] font-semibold text-[var(--teal-700)]">{t.loadDemo}</span>
             </div>
-            <ChevronRight className="h-4 w-4 text-[var(--ink-subtle)]" />
+            <ChevronRight className="h-4 w-4 shrink-0 text-[var(--ink-faint)]" />
           </button>
-
           <button
             type="button"
             onClick={handleDeleteAll}
-            className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-[var(--status-danger-bg)]/50 transition-colors cursor-pointer"
+            className="list-row cursor-pointer hover:!bg-[var(--status-danger-bg)]/60"
           >
             <div className="flex items-center gap-3">
-              <Trash2 className="h-4 w-4 text-[var(--status-danger)]" />
-              <span className="text-sm font-medium text-[var(--status-danger)]">
-                {t.deleteAll}
-              </span>
+              <SettingIcon tone="icon-tile-danger"><Trash2 className="h-4 w-4" /></SettingIcon>
+              <span className="text-[15px] font-semibold text-[var(--status-danger)]">{t.deleteAll}</span>
             </div>
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* Consent Reconfirmation Prompt */}
+      {/* Consent reconfirmation */}
       {profile.needsConsentReconfirm && (
-        <div className="rounded-2xl bg-[var(--accent-soft)] p-4 border border-[var(--accent-primary)]/25 space-y-3">
-          <p className="text-xs font-medium text-[var(--ink-primary)]">
+        <div className="rounded-[var(--radius-xl)] bg-[var(--teal-25)] p-4 ring-1 ring-inset ring-[var(--teal-200)] space-y-3">
+          <p className="text-[13px] font-medium leading-relaxed text-[var(--ink-primary)]">
             The child profile has changed. Confirm you are the parent or legal
             guardian of {profile.name}.
           </p>
@@ -547,25 +497,25 @@ export function ProfileScreen({
               confirmConsentReconfirm();
               showToast("Parental consent confirmed", "success");
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+            className="btn-primary inline-flex items-center gap-1.5 rounded-xl h-10 px-4 text-[13px] cursor-pointer"
           >
-            <CheckCircle2 className="h-3.5 w-3.5" />
+            <CheckCircle2 className="h-4 w-4" />
             <span>I confirm</span>
           </button>
         </div>
       )}
 
-      {/* Enhanced Footer Info */}
-      <div className="rounded-3xl bg-[var(--bg-surface)] p-5 border border-[var(--border-hairline)] shadow-xs space-y-3 text-xs leading-relaxed text-[var(--ink-muted)]">
+      {/* Footer */}
+      <div className="rounded-[var(--radius-xl)] bg-[var(--bg-subtle)] p-4 space-y-3 text-[13px] leading-relaxed text-[var(--ink-muted)]">
         <div className="flex items-center gap-2 text-[var(--ink-primary)] font-semibold">
-          <ShieldCheck className="h-4 w-4 text-[var(--accent-primary)]" />
+          <Lock className="h-4 w-4 text-[var(--teal-600)]" />
           <span>Local-First &amp; Private</span>
         </div>
         <p>
           Data is encrypted in this browser using AES-GCM and Web Crypto. For real production records, cloud sync and verified doctor access arrive after the UAE launch.
         </p>
-        <div className="pt-2 border-t border-[var(--border-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-[var(--ink-subtle)]">
-          <p className="font-mono">
+        <div className="pt-3 border-t border-[var(--border-strong)]/60 flex flex-col gap-1.5 text-[12px] text-[var(--ink-subtle)]">
+          <p>
             Parental consent: {formatDisplayDate(profile.consentRecordedAt || "2026-11-29", store.lang)} · {profile.consentVersion || "v2026-11-11"}
           </p>
           <p>
@@ -574,7 +524,7 @@ export function ProfileScreen({
               href="https://www.instagram.com/ler_chirk"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[var(--accent-primary)] font-semibold hover:underline inline-flex items-center gap-0.5"
+              className="text-[var(--teal-700)] font-semibold hover:underline"
             >
               @ler_chirk
             </a>
@@ -590,25 +540,25 @@ export function ProfileScreen({
       >
         <form onSubmit={handleSaveProfile} className="space-y-3.5">
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label className="field-label">
               Child&apos;s name
             </label>
             <input
               type="text"
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
-              className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2 text-sm focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+              className="field"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label className="field-label">
               Full name (as in passport)
             </label>
             <input
               type="text"
               value={editFullName}
               onChange={(e) => setEditFullName(e.target.value)}
-              className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2 text-sm focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+              className="field"
             />
           </div>
           <div>
@@ -618,12 +568,12 @@ export function ProfileScreen({
               onChange={setEditDob}
               placeholder="YYYY-MM-DD"
             />
-            <p className="mt-1 text-[10px] text-[var(--ink-subtle)]">
+            <p className="field-hint">
               Year-month-day, e.g. 2024-09-14
             </p>
           </div>
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label className="field-label">
               Place of birth
             </label>
             <input
@@ -631,11 +581,11 @@ export function ProfileScreen({
               value={editPob}
               onChange={(e) => setEditPob(e.target.value)}
               placeholder="Moscow, Russia"
-              className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2 text-sm focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+              className="field"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+            <label className="field-label">
               Nursery / school
             </label>
             <input
@@ -643,7 +593,7 @@ export function ProfileScreen({
               value={editSchool}
               onChange={(e) => setEditSchool(e.target.value)}
               placeholder="Nursery or school name"
-              className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2 text-sm focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+              className="field"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -660,7 +610,7 @@ export function ProfileScreen({
           </div>
           <button
             type="submit"
-            className="w-full btn-primary rounded-2xl py-3 text-sm font-semibold cursor-pointer"
+            className="w-full btn-primary rounded-2xl h-[52px] text-[15px] cursor-pointer"
           >
             Save
           </button>
@@ -681,13 +631,13 @@ export function ProfileScreen({
               onChange={setGDate}
               placeholder="YYYY-MM-DD"
             />
-            <p className="mt-1 text-[10px] text-[var(--ink-subtle)]">
+            <p className="field-hint">
               Year-month-day, e.g. 2024-09-14
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label className="field-label">
                 Weight, kg
               </label>
               <input
@@ -696,11 +646,11 @@ export function ProfileScreen({
                 value={gWeight}
                 onChange={(e) => setGWeight(e.target.value)}
                 placeholder="11.2"
-                className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2.5 text-sm font-mono focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+                className="field tabular"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--ink-muted)] mb-1">
+              <label className="field-label">
                 Height, cm
               </label>
               <input
@@ -709,13 +659,13 @@ export function ProfileScreen({
                 value={gHeight}
                 onChange={(e) => setGHeight(e.target.value)}
                 placeholder="82.5"
-                className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3 py-2.5 text-sm font-mono focus:border-[var(--accent-primary)] focus:bg-white focus:outline-none"
+                className="field tabular"
               />
             </div>
           </div>
           <button
             type="submit"
-            className="w-full btn-primary rounded-2xl py-3 text-sm font-semibold cursor-pointer"
+            className="w-full btn-primary rounded-2xl h-[52px] text-[15px] cursor-pointer"
           >
             Save
           </button>
@@ -729,7 +679,7 @@ export function ProfileScreen({
         title="Backup"
       >
         <form onSubmit={handleEncryptBackup} className="space-y-4">
-          <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+          <p className="text-[13px] leading-relaxed text-[var(--ink-muted)]">
             Choose a password — without it nobody can read the backup, including
             us. Then send the text to yourself (notes, email). Document photos
             are not included.
@@ -739,18 +689,18 @@ export function ProfileScreen({
             value={bPass1}
             onChange={(e) => setBPass1(e.target.value)}
             placeholder="Password (min. 6 characters)"
-            className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3.5 py-2.5 text-sm"
+            className="field"
           />
           <input
             type="password"
             value={bPass2}
             onChange={(e) => setBPass2(e.target.value)}
             placeholder="Repeat password"
-            className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3.5 py-2.5 text-sm"
+            className="field"
           />
           <button
             type="submit"
-            className="w-full rounded-2xl bg-[var(--accent-primary)] px-4 py-3 text-sm font-semibold text-white cursor-pointer"
+            className="w-full btn-primary rounded-2xl h-[52px] text-[15px] cursor-pointer"
           >
             Encrypt backup
           </button>
@@ -761,15 +711,15 @@ export function ProfileScreen({
                 readOnly
                 rows={4}
                 value={encryptedText}
-                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-paper)] p-3 font-mono text-[11px]"
+                className="field tabular text-[13px]"
               />
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={handleShareBackup}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--accent-primary)] px-4 py-2.5 text-xs font-semibold text-white cursor-pointer"
+                  className="btn-primary inline-flex items-center justify-center gap-2 rounded-xl h-12 px-3 text-sm cursor-pointer"
                 >
-                  <Share2 className="h-3.5 w-3.5" />
+                  <Share2 className="h-4 w-4" />
                   <span>Share</span>
                 </button>
                 <button
@@ -778,9 +728,9 @@ export function ProfileScreen({
                     await navigator.clipboard.writeText(encryptedText);
                     showToast("Encrypted backup copied", "success");
                   }}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--ink-primary)] cursor-pointer"
+                  className="btn-secondary inline-flex items-center justify-center gap-2 rounded-xl h-12 px-3 text-sm cursor-pointer"
                 >
-                  <Copy className="h-3.5 w-3.5" />
+                  <Copy className="h-4 w-4" />
                   <span>Copy backup text</span>
                 </button>
               </div>
@@ -796,7 +746,7 @@ export function ProfileScreen({
         title="Restore"
       >
         <form onSubmit={handleRestoreBackup} className="space-y-4">
-          <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+          <p className="text-[13px] leading-relaxed text-[var(--ink-muted)]">
             Paste the backup text and enter its password. Current data will be
             replaced.
           </p>
@@ -805,18 +755,18 @@ export function ProfileScreen({
             value={rText}
             onChange={(e) => setRText(e.target.value)}
             placeholder="Paste encrypted backup JSON…"
-            className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] p-3 font-mono text-xs"
+            className="field tabular text-[13px]"
           />
           <input
             type="password"
             value={rPass}
             onChange={(e) => setRPass(e.target.value)}
             placeholder="Backup password (if set)"
-            className="w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-paper)] px-3.5 py-2.5 text-sm"
+            className="field"
           />
           <button
             type="submit"
-            className="w-full rounded-2xl bg-[var(--accent-primary)] px-4 py-3 text-sm font-semibold text-white cursor-pointer"
+            className="w-full btn-primary rounded-2xl h-[52px] text-[15px] cursor-pointer"
           >
             Restore
           </button>
@@ -831,18 +781,18 @@ export function ProfileScreen({
         subtitle="Kept only on this phone, encrypted with the rest of the data."
       >
         {store.activityLog.length === 0 ? (
-          <p className="text-xs text-[var(--ink-muted)]">No activity yet.</p>
+          <p className="rounded-2xl border border-dashed border-[var(--border-strong)] p-5 text-center text-[13px] text-[var(--ink-muted)]">No activity yet.</p>
         ) : (
           <div className="space-y-2">
             {store.activityLog.map((entry) => (
               <div
                 key={entry.id}
-                className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--bg-paper)] px-3.5 py-2.5 border border-[var(--border-hairline)]"
+                className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--bg-muted)] px-3.5 py-3 ring-1 ring-inset ring-[var(--border-hairline)]"
               >
-                <span className="text-xs font-medium text-[var(--ink-primary)]">
+                <span className="text-[13px] font-medium text-[var(--ink-primary)]">
                   {entry.action}
                 </span>
-                <span className="font-mono text-[10px] text-[var(--ink-subtle)] shrink-0">
+                <span className="text-[12px] tabular text-[var(--ink-subtle)] shrink-0">
                   {formatActivityTimestamp(entry.timestamp)}
                 </span>
               </div>
