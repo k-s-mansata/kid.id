@@ -5,7 +5,7 @@ Renders the two videos used on the landing page from **real app screens**:
 | File | What | Where it's used |
 |---|---|---|
 | `public/video/kidid-hero.{mp4,webm}` + `-poster.jpg` | 24 s silent loop, 6 features | Hero, autoplays muted |
-| `public/video/kidid-tour.mp4` + `-poster.jpg` | 78 s tour with original music | "Watch the tour" dialog |
+| `public/video/kidid-tour.{mp4,webm}` + `-poster.jpg` | 78 s tour with voice-over and original music | "Watch the tour" dialog |
 
 ## Rebuild
 
@@ -15,6 +15,7 @@ cd video
 npm install              # once (playwright-core only; uses the cached Chromium)
 node capture.mjs         # screenshots of the demo app → assets/screens/
 node music.mjs           # synthesised soundtrack → build/music-full.wav
+node voice.mjs           # voice-over + final mix → build/soundtrack-full.wav (model downloads once, ~330 MB)
 node render.mjs          # both videos → public/video/   (~4 min hero, ~12 min tour)
 ```
 
@@ -40,6 +41,15 @@ node render.mjs --cut hero                        # one cut only
 - `music.mjs` — original music and sound effects synthesised in code (no samples, no
   licensed audio): Am–F–C–G pads, pluck arpeggio, light drums, a drop on the logo,
   whooshes on each wipe and pops on each card. Normalised to −16 LUFS.
+- `voice.mjs` — narration with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an
+  open-source neural TTS model (Apache-2.0, commercial use allowed) running locally — no
+  account, no API key, the script never leaves the machine. Voice `af_heart` by default;
+  try another with `VOICE=bf_emma node voice.mjs` (others: `af_bella`, `am_michael`, …).
+  Lines live in `timeline.mjs` (`vo` / `voice`); each must fit its slot, and the script
+  speeds a line up (max 1.2×) if it doesn't. Word timings are estimated from the audio's
+  pauses and drive the karaoke captions. Music is ducked under speech by a side-chain
+  compressor. To use a human recording instead, replace `build/voice-full.wav` (same
+  timing) and re-run the mix step at the end of the script.
 - `render.mjs` — seeks each frame, screenshots it and pipes the frames to ffmpeg. The hero loop
   ends exactly where it starts, so it loops seamlessly.
 

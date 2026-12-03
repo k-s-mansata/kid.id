@@ -102,8 +102,11 @@ async function encode(cut, frames) {
     await ffmpeg(["-i", frames, "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "36", "-row-mt", "1", "-deadline", "good", "-cpu-used", "2", "-pix_fmt", "yuv420p", "-an", join(PUBLIC, "kidid-hero.webm")]).done;
     await ffmpeg(["-i", frames, "-vf", "select=eq(n\\,100)", "-frames:v", "1", "-q:v", "3", join(PUBLIC, "kidid-hero-poster.jpg")]).done;
   } else {
-    const music = join(BUILD, "music-full.wav");
-    if (!existsSync(music)) throw new Error("Run `node music.mjs` first.");
+    // The voiced mix from voice.mjs when present, otherwise music only.
+    const voiced = join(BUILD, "soundtrack-full.wav");
+    const music = existsSync(voiced) ? voiced : join(BUILD, "music-full.wav");
+    if (!existsSync(music)) throw new Error("Run `node music.mjs` (and `node voice.mjs`) first.");
+    console.log("  audio:", music.endsWith("soundtrack-full.wav") ? "voice-over + music" : "music only");
     await ffmpeg(["-i", frames, "-i", music, ...x264, "-crf", "21", "-c:a", "aac", "-b:a", "192k", "-shortest", join(PUBLIC, "kidid-tour.mp4")]).done;
     // WebM (VP9 + Opus) for browsers without H.264/AAC.
     await ffmpeg(["-i", frames, "-i", music, "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "34", "-row-mt", "1", "-deadline", "good", "-cpu-used", "2", "-pix_fmt", "yuv420p", "-c:a", "libopus", "-b:a", "128k", "-shortest", join(PUBLIC, "kidid-tour.webm")]).done;

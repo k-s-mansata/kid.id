@@ -7,6 +7,9 @@ const CUT = params.get("cut") || "full";
 const { scenes, duration } = layout(CUTS[CUT]);
 const LAYOUT = await (await fetch("/video/assets/screens/layout.json")).json();
 const SHOTS = "/video/assets/screens/";
+// Voice-over word timings (from voice.mjs) drive the captions in the full cut.
+const VOICEOVER =
+  CUT === "full" ? await fetch("/video/build/voiceover.json").then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
 
 /* ───────────── math ───────────── */
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -212,17 +215,28 @@ function buildToast(parent, spec) {
   return n;
 }
 
+/**
+ * Caption words with their times (seconds into the scene). With a voice-over the
+ * words appear as they are spoken; without one they follow a steady pace.
+ */
+function captionWords(s, text) {
+  const line = VOICEOVER?.lines.find((l) => l.scene === s.index && l.caption);
+  if (line) return line.words.map((w) => ({ w: w.w, hl: w.hl, t: w.t - s.start }));
+  return text.split(" ").map((w, i) => ({ w: w.replace(/^\*/, ""), hl: w.startsWith("*"), t: 1.2 + i * 0.17 }));
+}
 function buildCaption(parent, words) {
   const n = el("div", "caption", parent);
-  const ws = words.map((w, i) => {
-    const hl = w.startsWith("*");
-    return el("span", `word${hl ? " hl" : ""}`, n, (hl ? w.slice(1) : w) + (i < words.length - 1 ? " " : ""));
-  });
-  return { n, ws };
+  const ws = words.map((w, i) => el("span", `word${w.hl ? " hl" : ""}`, n, w.w + (i < words.length - 1 ? " " : "")));
+  return { n, ws, words };
 }
-function drawCaption(c, lt, start) {
-  fadeUp(c.n, lt, start, { len: 0.5, dist: 18 });
-  reveal(c.ws, lt, start + 0.15, { stagger: 0.17, len: 0.45, dist: 12, blur: 6 });
+function drawCaption(c, lt) {
+  fadeUp(c.n, lt, c.words[0].t - 0.3, { len: 0.45, dist: 18 });
+  c.ws.forEach((w, i) => {
+    const x = expoOut(p(lt, c.words[i].t - 0.04, 0.32));
+    w.style.opacity = 0.18 + 0.82 * x;
+    w.style.transform = `translateY(${(1 - x) * 8}px)`;
+    w.style.filter = x < 0.999 ? `blur(${(1 - x) * 4}px)` : "none";
+  });
 }
 
 /* ───────────── scene builders: each returns draw(lt) ───────────── */
@@ -320,7 +334,7 @@ const BUILD = {
     const ws = titleWords(title, f.title);
     const sub = el("div", "sub", col, f.sub);
     sub.style.maxWidth = "700px";
-    const cap = !s.compact && f.caption ? buildCaption(root, f.caption) : null;
+    const cap = !s.compact && f.vo ? buildCaption(root, captionWords(s, f.vo)) : null;
     if (cap) set(cap.n, { left: `${x0}px`, top: "905px" });
 
     const { phone, update } = buildPhone(root, f.phone, f.focus, f.tone);
@@ -340,7 +354,7 @@ const BUILD = {
       fadeUp(eyebrow, lt, 0.24);
       reveal(ws, lt, 0.32, { stagger: 0.06 });
       fadeUp(sub, lt, 0.8);
-      if (cap) drawCaption(cap, lt, 1.05);
+      if (cap) drawCaption(cap, lt);
       if (toast) popIn(toast, lt, f.toast.at * k, { from: 0.7, extra: `translateY(${(1 - expoOut(p(lt, f.toast.at * k, 0.6))) * 30}px)` });
     };
   },
@@ -353,7 +367,7 @@ const BUILD = {
     const ws = titleWords(title, s.title);
     const sub = el("div", "sub", col, "Built for families who move between countries — and the doctors who treat their children.");
     sub.style.maxWidth = "700px";
-    const cap = buildCaption(root, s.caption);
+    const cap = buildCaption(root, captionWords(s, s.vo));
     set(cap.n, { left: "150px", top: "905px" });
     const { phone, update } = buildPhone(root, { type: "scroll", screen: "home", keys: [[0, 0], [2.2, 0], [5, 150], [6, 150]] });
     const box = placePhone(phone, 1380, 540);
@@ -373,7 +387,7 @@ const BUILD = {
       update(lt, 1);
       reveal(ws, lt, 0.2, { stagger: 0.06 });
       fadeUp(sub, lt, 0.75);
-      drawCaption(cap, lt, 1.0);
+      drawCaption(cap, lt);
       toasts.forEach((T) => popIn(T.n, lt, T.at, { from: 0.7, extra: `translateY(${(1 - expoOut(p(lt, T.at, 0.6))) * 30}px)` }));
     };
   },
@@ -387,7 +401,7 @@ const BUILD = {
     const ws = titleWords(label, ["national vaccine", "schedules."]);
     const sub = el("div", "sub", col, s.sub);
     sub.style.marginTop = "18px";
-    const cap = buildCaption(root, s.caption);
+    const cap = buildCaption(root, captionWords(s, s.vo));
     set(cap.n, { left: "150px", top: "905px" });
     const { phone, update } = buildPhone(root, { type: "scroll", screen: "health", keys: [[0, 410], [6, 410]] }, { rect: "compare", at: 0.8, pad: 6 });
     const box = placePhone(phone, 1330, 540);
@@ -415,7 +429,7 @@ const BUILD = {
       fadeUp(num, lt, 0.15, { dist: 40 });
       reveal(ws, lt, 0.5, { stagger: 0.07 });
       fadeUp(sub, lt, 1.0);
-      drawCaption(cap, lt, 1.2);
+      drawCaption(cap, lt);
       flags.forEach((n, i) => {
         const at = 0.45 + i * 0.3;
         popIn(n, lt, at, { from: 0.5, extra: `translateY(${Math.sin(lt * 1.3 + i) * 5}px)` });
@@ -430,8 +444,13 @@ const BUILD = {
     const grid = el("div", "abs", root);
     set(grid, { left: "150px", right: "150px", top: "480px", display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "30px 30px" });
     const chips = s.chips.map(([ic, label]) => el("div", "chip", grid, `<span class="ic">${icon(ic, 36, 2.2)}</span><span>${label}</span>`));
+    const capRow = el("div", "abs", root);
+    set(capRow, { left: "0", right: "0", top: "905px", display: "flex", justifyContent: "center" });
+    const cap = s.vo ? buildCaption(capRow, captionWords(s, s.vo)) : null;
+    if (cap) cap.n.style.position = "relative";
     return (lt) => {
       reveal(ws, lt, 0.1, { stagger: 0.07 });
+      if (cap) drawCaption(cap, lt);
       chips.forEach((c, i) => popIn(c, lt, 0.55 + i * 0.1, { from: 0.6, extra: `translateY(${(1 - expoOut(p(lt, 0.55 + i * 0.1, 0.6))) * 40}px)` }));
     };
   },
@@ -464,10 +483,10 @@ const BUILD = {
 };
 
 /* ───────────── build all scenes ───────────── */
-const built = scenes.map((s) => {
+const built = scenes.map((s, index) => {
   const root = el("div", "layer", stage);
   root.style.display = "none";
-  const draw = BUILD[s.kind](root, s);
+  const draw = BUILD[s.kind](root, { ...s, index });
   return { ...s, root, draw };
 });
 
