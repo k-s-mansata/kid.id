@@ -13,7 +13,8 @@ import {
   validatePhoneNumberLength,
 } from "libphonenumber-js/max";
 import examples from "libphonenumber-js/mobile/examples";
-import { FlagIcon, getCountryByCode } from "@/lib/countries";
+import { FlagIcon, countryName as localCountryName } from "@/lib/countries";
+import { useAppLang } from "@/context/KidIdContext";
 import { FloatingPanel } from "./FloatingPanel";
 import { CountryList } from "./CountrySelect";
 
@@ -26,6 +27,21 @@ export function isPhoneValueValid(value: string): boolean {
     return false;
   }
 }
+
+const COPY = {
+  en: {
+    valid: (c: string) => `Valid ${c} number`,
+    invalid: (c: string) => `Not a valid ${c} number`,
+    incomplete: (c: string) => `Keep typing — incomplete ${c} number`,
+    code: (dial: string, c: string) => `Country code ${dial}, ${c}`,
+  },
+  ru: {
+    valid: (c: string) => `Номер корректен · ${c}`,
+    invalid: (c: string) => `Некорректный номер · ${c}`,
+    incomplete: (c: string) => `Продолжайте ввод — номер неполный · ${c}`,
+    code: (dial: string, c: string) => `Код страны ${dial}, ${c}`,
+  },
+};
 
 function safeCountry(code: string | undefined, fallback: CountryCode): CountryCode {
   const upper = (code || "").toUpperCase();
@@ -98,6 +114,8 @@ export function PhoneInput({
   label,
   id,
 }: PhoneInputProps) {
+  const lang = useAppLang();
+  const copy = COPY[lang];
   const fallback = safeCountry(defaultCountry, "AE");
 
   const [{ country, digits }, setState] = useState(() => {
@@ -114,7 +132,7 @@ export function PhoneInput({
 
   const display = formatNational(country, digits);
   const dialCode = `+${getCountryCallingCode(country)}`;
-  const countryName = getCountryByCode(country).name;
+  const countryName = localCountryName(country, lang);
 
   const placeholder = useMemo(() => {
     const ex = getExampleNumber(country, examples);
@@ -197,7 +215,7 @@ export function PhoneInput({
           ref={triggerRef}
           type="button"
           onClick={() => setOpen((o) => !o)}
-          aria-label={`Country code ${dialCode}, ${countryName}`}
+          aria-label={copy.code(dialCode, countryName)}
           aria-haspopup="listbox"
           aria-expanded={open}
           className="flex shrink-0 items-center gap-1.5 pl-3 pr-2 border-r border-[var(--border-hairline)] bg-[var(--bg-muted)] hover:bg-[var(--bg-subtle)] focus-visible:!shadow-none focus-visible:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
@@ -245,10 +263,10 @@ export function PhoneInput({
           }`}
         >
           {status === "valid"
-            ? `Valid ${countryName} number`
+            ? copy.valid(countryName)
             : status === "invalid"
-            ? `Not a valid ${countryName} number`
-            : `Keep typing — incomplete ${countryName} number`}
+            ? copy.invalid(countryName)
+            : copy.incomplete(countryName)}
         </p>
       )}
 

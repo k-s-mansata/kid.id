@@ -22,8 +22,8 @@ import {
   getAgeMonths,
   normalizeVaccineKey,
 } from "@/lib/data";
+import { clearVault, loadVault, saveVault } from "@/lib/vault";
 
-const STORAGE_KEY = "kidid_next_store_v1";
 
 const EMPTY_STORE: KidIdStore = {
   lang: "en",
@@ -69,36 +69,43 @@ export function KidIdProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw) as KidIdStore;
-          setStore({
-            ...EMPTY_STORE,
-            ...parsed,
-            medicines:
-              parsed.medicines && parsed.medicines.length > 0
-                ? parsed.medicines
-                : PRELOADED_MEDICINES,
-          });
-        }
-      } catch {
+    let cancelled = false;
+    loadVault()
+      .then((raw) => {
+        if (cancelled || !raw) return;
+        const parsed = JSON.parse(raw) as KidIdStore;
+        setStore({
+          ...EMPTY_STORE,
+          ...parsed,
+          medicines:
+            parsed.medicines && parsed.medicines.length > 0
+              ? parsed.medicines
+              : PRELOADED_MEDICINES,
+        });
+      })
+      .catch(() => {
         // Ignore corrupt storage
-      } finally {
-        setHydrated(true);
-      }
-    });
-    return () => cancelAnimationFrame(id);
+      })
+      .finally(() => {
+        if (!cancelled) setHydrated(true);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  // Keep <html lang> in step so screen readers and shared UI use the right language.
+  useEffect(() => {
+    document.documentElement.lang = store.lang;
+    return () => {
+      document.documentElement.lang = "en";
+    };
+  }, [store.lang]);
 
   useEffect(() => {
     if (!hydrated) return;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-    } catch {
-      // Ignore quota errors
-    }
+    // Encrypted at rest (AES-GCM, non-extractable device key); see lib/vault.
+    void saveVault(JSON.stringify(store));
   }, [store, hydrated]);
 
   const appendLog = (prev: ActivityLogEntry[], action: string): ActivityLogEntry[] => [
@@ -141,14 +148,13 @@ export function KidIdProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const loadDemoData = useCallback((requireReconfirm = false) => {
-    const demo = createDemoStore();
-    if (requireReconfirm && demo.profile) {
-      demo.profile.needsConsentReconfirm = true;
-    }
-    setStore((prev) => ({
-      ...demo,
-      lang: prev.lang,
-    }));
+    setStore((prev) => {
+      const demo = createDemoStore(prev.lang);
+      if (requireReconfirm && demo.profile) {
+        demo.profile.needsConsentReconfirm = true;
+      }
+      return { ...demo, lang: prev.lang };
+    });
   }, []);
 
   const confirmConsentReconfirm = useCallback(() => {
@@ -313,7 +319,8 @@ export function KidIdProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const deleteAllData = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY);
+    // Wipe the sealed store and its key; the empty store is then saved under a new key.
+    void clearVault();
     setStore(EMPTY_STORE);
   }, []);
 
@@ -347,6 +354,11 @@ export function KidIdProvider({ children }: { children: React.ReactNode }) {
       {children}
     </KidIdContext.Provider>
   );
+}
+
+/** Current UI language; "en" outside the app (e.g. on the landing page). */
+export function useAppLang(): AppLang {
+  return useContext(KidIdContext)?.store.lang ?? "en";
 }
 
 export function useKidId() {

@@ -17,7 +17,8 @@ import {
 import { KidIdProvider, useKidId } from "@/context/KidIdContext";
 import { UI_COPY } from "@/lib/i18n";
 import { TabId } from "@/lib/types";
-import { Logo, LogoMark } from "@/components/ui/Logo";
+import { LogoMark } from "@/components/ui/Logo";
+import { DemoLinkHandler, PresenterLogo } from "./DemoControls";
 import { WelcomeScreen } from "./WelcomeScreen";
 import { HomeScreen } from "./HomeScreen";
 import { HealthScreen } from "./HealthScreen";
@@ -27,6 +28,11 @@ import { DocsScreen } from "./DocsScreen";
 import { ProfileScreen } from "./ProfileScreen";
 import { GuideProvider, useGuide } from "@/components/guide/GuideProvider";
 import { GUIDE_COPY } from "@/components/guide/tours";
+
+const SHELL_COPY = {
+  en: { overview: "Overview", back: "Back to overview", beta: "Beta", betaInfo: "Test version details", prototype: "Browser prototype", close: "Close", nav: "Primary" },
+  ru: { overview: "Обзор", back: "Назад к обзору", beta: "Бета", betaInfo: "О тестовой версии", prototype: "Прототип в браузере", close: "Закрыть", nav: "Основное меню" },
+} as const;
 
 function GuideButton() {
   const { openHub, completedCount } = useGuide();
@@ -50,12 +56,68 @@ function GuideButton() {
   );
 }
 
+/**
+ * Shown while saved data is read and decrypted: the real header and tab bar
+ * around placeholder blocks shaped like the Home screen, so nothing jumps.
+ */
+function AppSkeleton() {
+  return (
+    <div
+      className="min-h-dvh bg-[var(--bg-canvas)] md:bg-dots flex justify-center"
+      aria-busy="true"
+      aria-label="Loading"
+    >
+      <div className="w-full max-w-[var(--app-max)] min-h-dvh bg-[var(--bg-paper)] relative flex flex-col sm:shadow-[0_0_0_1px_var(--border-hairline),0_30px_80px_-20px_rgba(6,34,33,0.18)]">
+        <header className="sticky top-0 z-30 w-full bg-[var(--bg-paper)]/85 border-b border-[var(--border-hairline)]/80 pt-[env(safe-area-inset-top)]">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center h-14 px-3 md:px-5">
+            <span className="skeleton justify-self-start h-5 w-20 rounded-full" />
+            <span className="inline-flex items-center gap-2.5">
+              <LogoMark size={28} />
+              <span className="skeleton h-4 w-14 rounded-full" />
+            </span>
+            <span className="justify-self-end flex gap-1.5">
+              <span className="skeleton h-8 w-8 rounded-full" />
+              <span className="skeleton h-8 w-[72px] rounded-full" />
+            </span>
+          </div>
+        </header>
+        <main className="w-full flex-1 px-4 md:px-6 pt-4 space-y-4">
+          <div className="skeleton-deep rounded-[var(--radius-xl)] p-5 space-y-5">
+            <div className="flex items-center gap-4">
+              <span className="h-14 w-14 rounded-2xl bg-white/10" />
+              <span className="space-y-2.5">
+                <span className="block h-6 w-28 rounded-full bg-white/15" />
+                <span className="block h-4 w-40 rounded-full bg-white/10" />
+              </span>
+            </div>
+            <span className="block h-[68px] rounded-2xl bg-white/[0.07]" />
+          </div>
+          <div className="skeleton h-[76px] rounded-[var(--radius-xl)]" />
+          <div className="skeleton h-[104px] rounded-[var(--radius-xl)]" />
+          <div className="skeleton h-[148px] rounded-[var(--radius-xl)]" />
+        </main>
+        <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[var(--app-max)] z-40 bg-white/90 shadow-[var(--shadow-nav)] pb-[env(safe-area-inset-bottom)]">
+          <div className="grid grid-cols-6 h-[var(--nav-h)] px-0.5 md:px-4">
+            {Array.from({ length: 6 }, (_, i) => (
+              <span key={i} className="flex flex-col items-center justify-center gap-1.5">
+                <span className="skeleton h-6 w-6 rounded-lg" />
+                <span className="skeleton h-2 w-9 rounded-full" />
+              </span>
+            ))}
+          </div>
+        </nav>
+      </div>
+    </div>
+  );
+}
+
 function PrototypeInner() {
   const { store, hydrated } = useKidId();
   const [activeTab, setActiveTab] = useState<TabId>("home");
   const [showInfoBanner, setShowInfoBanner] = useState(false);
   const infoRef = useRef<HTMLDivElement>(null);
   const t = UI_COPY[store.lang];
+  const sc = SHELL_COPY[store.lang];
 
   useEffect(() => {
     if (!showInfoBanner) return;
@@ -73,14 +135,7 @@ function PrototypeInner() {
     window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   }, []);
 
-  if (!hydrated) {
-    return (
-      <div className="min-h-dvh flex flex-col items-center justify-center gap-5 bg-[var(--bg-paper)]">
-        <LogoMark size={52} className="animate-fade-in" />
-        <div className="h-5 w-5 rounded-full border-2 border-[var(--teal-200)] border-t-[var(--teal-600)] animate-spin" />
-      </div>
-    );
-  }
+  if (!hydrated) return <AppSkeleton />;
 
   const navItems: Array<{
     id: TabId;
@@ -97,6 +152,7 @@ function PrototypeInner() {
 
   return (
     <GuideProvider onNavigate={navigate}>
+    <DemoLinkHandler onNavigate={navigate} />
     <div className="min-h-dvh bg-[var(--bg-canvas)] md:bg-dots flex justify-center selection:bg-[var(--teal-100)]">
       {/* App frame: full-bleed on phones, centred column on tablets/desktop */}
       <div className="w-full max-w-[var(--app-max)] min-h-dvh bg-[var(--bg-paper)] relative flex flex-col sm:shadow-[0_0_0_1px_var(--border-hairline),0_30px_80px_-20px_rgba(6,34,33,0.18)]">
@@ -106,13 +162,13 @@ function PrototypeInner() {
             <Link
               href="/"
               className="justify-self-start inline-flex items-center gap-0.5 h-10 pl-1.5 pr-3 rounded-full text-[13px] font-semibold text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
-              aria-label="Back to overview"
+              aria-label={sc.back}
             >
               <ChevronLeft className="h-5 w-5" />
-              <span className="hidden min-[380px]:inline">Overview</span>
+              <span className="hidden min-[380px]:inline">{sc.overview}</span>
             </Link>
 
-            <Logo size={28} wordmarkClassName="text-[16px]" />
+            <PresenterLogo onNavigate={navigate} />
 
             {/* Prototype info popover */}
             <div className="justify-self-end flex items-center gap-1.5">
@@ -122,11 +178,11 @@ function PrototypeInner() {
                 onClick={() => setShowInfoBanner(!showInfoBanner)}
                 data-guide="nav.beta"
                 className="inline-flex items-center gap-1.5 h-8 rounded-full px-2 min-[420px]:pr-2.5 bg-[var(--status-warning-bg)] text-[var(--status-warning)] text-[11px] font-bold uppercase tracking-wider ring-1 ring-inset ring-[var(--status-warning)]/15 hover:ring-[var(--status-warning)]/30 transition cursor-pointer"
-                aria-label="Test version details"
+                aria-label={sc.betaInfo}
                 aria-expanded={showInfoBanner}
               >
                 <FlaskConical className="h-3.5 w-3.5 shrink-0" />
-                <span className="hidden min-[420px]:inline">Beta</span>
+                <span className="hidden min-[420px]:inline">{sc.beta}</span>
               </button>
 
               {showInfoBanner && (
@@ -136,13 +192,13 @@ function PrototypeInner() {
                       <span className="icon-tile icon-tile-warning icon-tile-sm">
                         <FlaskConical className="h-4 w-4" />
                       </span>
-                      Browser prototype
+                      {sc.prototype}
                     </span>
                     <button
                       type="button"
                       onClick={() => setShowInfoBanner(false)}
                       className="h-7 w-7 -mr-1 -mt-0.5 inline-flex items-center justify-center rounded-full text-[var(--ink-subtle)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
-                      aria-label="Close"
+                      aria-label={sc.close}
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -179,7 +235,7 @@ function PrototypeInner() {
         {/* Bottom tab bar */}
         {store.profile && (
           <nav
-            aria-label="Primary"
+            aria-label={sc.nav}
             className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[var(--app-max)] z-40 bg-white/90 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--shadow-nav)] pb-[env(safe-area-inset-bottom)]"
           >
             <div data-guide="nav.tabs" className="grid grid-cols-6 h-[var(--nav-h)] px-0.5 md:px-4">

@@ -47,8 +47,8 @@
   --ink-primary: #0d1f1e;
   --ink-body: #253634;
   --ink-muted: #586a68;
-  --ink-subtle: #6e7f7d;
-  --ink-faint: #a3b0ae;
+  --ink-subtle: #5f706e;
+  --ink-faint: #879593;
   --ink-on-deep: #f2f8f7;
   --ink-on-deep-muted: #9fc2be;
 
@@ -673,6 +673,24 @@ label,
 .animate-pop-in { animation: popIn 0.18s var(--ease-out) both; }
 .animate-toast-in { animation: toastIn 0.3s var(--ease-out) both; }
 .animate-pulse-ring { animation: pulseRing 2.4s var(--ease-out) infinite; }
+
+/* Loading skeleton: soft shimmer on placeholder blocks */
+@keyframes shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+.skeleton {
+  background-color: var(--bg-subtle);
+  background-image: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.65) 50%, transparent 70%);
+  background-size: 220% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+.skeleton-deep {
+  background-color: var(--teal-700);
+  background-image: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.08) 50%, transparent 70%);
+  background-size: 220% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
 
 /* Staggered children for screen sections */
 .stagger > * { animation: fadeSlideUp 0.45s var(--ease-out) both; }

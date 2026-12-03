@@ -1,6 +1,9 @@
+"use client";
+
 import React from "react";
 import { ArrowRight } from "lucide-react";
 import { FlagIcon, getCountryShortName } from "@/lib/countries";
+import { useAppLang } from "@/context/KidIdContext";
 
 export function CountryBadge({
   code,
@@ -15,7 +18,8 @@ export function CountryBadge({
   showFullName?: boolean;
   className?: string;
 }) {
-  const short = getCountryShortName(code);
+  const lang = useAppLang();
+  const short = getCountryShortName(code, lang);
   const displayText = showFullName ? short : code.toUpperCase();
 
   const content = (
@@ -58,8 +62,9 @@ export function RouteFlagsBadge({
   className?: string;
   tone?: "light" | "glass";
 }) {
-  const fromName = getCountryShortName(fromCode);
-  const toName = getCountryShortName(toCode);
+  const lang = useAppLang();
+  const fromName = getCountryShortName(fromCode, lang);
+  const toName = getCountryShortName(toCode, lang);
   const glass = tone === "glass";
 
   return (

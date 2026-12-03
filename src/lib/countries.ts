@@ -1,5 +1,5 @@
 import React from "react";
-import * as Flags from "country-flag-icons/react/3x2";
+import { hasFlag } from "country-flag-icons";
 
 export interface CountryItem {
   code: string;
@@ -7,6 +7,10 @@ export interface CountryItem {
   dialCode: string;
 }
 
+/**
+ * Country flag as a static SVG from /flags (copied there at build time).
+ * Small cached images keep ~300 KB of flag components out of the JS bundle.
+ */
 export function FlagIcon({
   code,
   className = "w-5 h-3.5 rounded-[2px] object-cover inline-block shadow-xs flex-shrink-0",
@@ -15,11 +19,19 @@ export function FlagIcon({
   className?: string;
 }) {
   const upper = code ? code.toUpperCase() : "";
-  // @ts-expect-error dynamic flag index
-  const FlagComponent = Flags[upper];
 
-  if (FlagComponent) {
-    return React.createElement(FlagComponent, { title: code, className });
+  if (upper && hasFlag(upper)) {
+    return React.createElement("img", {
+      src: `/flags/${upper}.svg`,
+      alt: "",
+      "aria-hidden": true,
+      width: 30,
+      height: 20,
+      loading: "lazy",
+      decoding: "async",
+      draggable: false,
+      className: `object-cover ${className}`,
+    });
   }
 
   // Fallback if flag code isn't found
@@ -145,8 +157,36 @@ export function getCountryByCode(code: string): CountryItem {
   return { code: code || "AE", name: code || "UAE", dialCode: "" };
 }
 
-export function getCountryShortName(code: string): string {
+const RU_REGION_NAMES =
+  typeof Intl !== "undefined" && "DisplayNames" in Intl
+    ? new Intl.DisplayNames(["ru"], { type: "region" })
+    : null;
+
+/** Country name in the UI language (Russian names come from the platform's ICU data). */
+export function countryName(code: string, lang: "en" | "ru" = "en"): string {
+  const upper = (code || "").toUpperCase();
+  if (lang === "ru" && RU_REGION_NAMES) {
+    try {
+      const name = RU_REGION_NAMES.of(upper);
+      if (name && name !== upper) return name;
+    } catch {
+      /* unknown code: fall back to English */
+    }
+  }
+  return getCountryByCode(code).name;
+}
+
+const RU_SHORT: Record<string, string> = {
+  AE: "ОАЭ",
+  RU: "Россия",
+  GB: "Великобритания",
+  US: "США",
+  DE: "Германия",
+};
+
+export function getCountryShortName(code: string, lang: "en" | "ru" = "en"): string {
   const c = code?.toUpperCase();
+  if (lang === "ru") return RU_SHORT[c] ?? countryName(code, "ru");
   if (c === "AE") return "UAE";
   if (c === "RU") return "Russia";
   if (c === "GB") return "UK";

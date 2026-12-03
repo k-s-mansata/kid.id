@@ -11,6 +11,35 @@ import { DatePicker } from "@/components/ui/DatePicker";
 import { useToast } from "@/components/ui/ToastAndConfirm";
 import { PrivacyModal } from "./PrivacyModal";
 
+const COPY = {
+  en: {
+    enterName: "Please enter your child's name",
+    enterDob: "Please enter a date of birth (YYYY-MM-DD)",
+    confirmConsent: "Please confirm both parental consent statements",
+    created: (n: string) => `Profile created for ${n}`,
+    demoLoaded: "Demo data loaded for Alisa Ivanova",
+    language: "Language",
+    sampleTitle: "Explore with sample records",
+    sampleBody: "Loads Alisa Ivanova (21 vaccines, SOS, docs & meds)",
+    namePlaceholder: "Alisa",
+    fullNamePlaceholder: "Alisa Ivanova",
+    pobPlaceholder: "Moscow, Russia",
+  },
+  ru: {
+    enterName: "Введите имя ребёнка",
+    enterDob: "Введите дату рождения (ГГГГ-ММ-ДД)",
+    confirmConsent: "Подтвердите оба согласия родителя",
+    created: (n: string) => `Профиль создан: ${n}`,
+    demoLoaded: "Загружены демо-данные: Алиса Иванова",
+    language: "Язык",
+    sampleTitle: "Посмотреть на примере",
+    sampleBody: "Загрузит Алису Иванову (21 прививка, SOS, документы и лекарства)",
+    namePlaceholder: "Алиса",
+    fullNamePlaceholder: "Алиса Иванова",
+    pobPlaceholder: "Москва, Россия",
+  },
+};
+
 export function WelcomeScreen({
   onComplete,
   onDone,
@@ -22,6 +51,7 @@ export function WelcomeScreen({
   const { showToast } = useToast();
   const finish = onComplete || onDone;
   const t = UI_COPY[store.lang].welcome;
+  const c = COPY[store.lang];
 
   const [name, setName] = useState("");
   const [fullName, setFullName] = useState("");
@@ -36,15 +66,15 @@ export function WelcomeScreen({
   const handleStart = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      showToast("Please enter your child's name", "warning");
+      showToast(c.enterName, "warning");
       return;
     }
     if (!dob.trim()) {
-      showToast("Please enter a date of birth (YYYY-MM-DD)", "warning");
+      showToast(c.enterDob, "warning");
       return;
     }
     if (!consent1 || !consent2) {
-      showToast("Please confirm both parental consent statements", "warning");
+      showToast(c.confirmConsent, "warning");
       return;
     }
 
@@ -58,13 +88,13 @@ export function WelcomeScreen({
       currentCountry,
     });
     finish?.();
-    showToast(`Profile created for ${name.trim()}`, "success");
+    showToast(c.created(name.trim()), "success");
   };
 
   const handleLoadDemo = () => {
     loadDemoData(false);
     finish?.();
-    showToast("Demo data loaded for Alisa Ivanova", "success");
+    showToast(c.demoLoaded, "success");
   };
 
   return (
@@ -72,7 +102,7 @@ export function WelcomeScreen({
       {/* App icon + language */}
       <div className="flex items-center justify-between pt-1">
         <LogoMark size={52} className="drop-shadow-[0_8px_16px_rgba(10,89,85,0.25)]" />
-        <div data-guide="welcome.lang" className="segmented w-[112px]" role="group" aria-label="Language">
+        <div data-guide="welcome.lang" className="segmented w-[112px]" role="group" aria-label={c.language}>
           {(["en", "ru"] as const).map((code) => (
             <button
               key={code}
@@ -105,10 +135,10 @@ export function WelcomeScreen({
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-[15px] font-semibold text-white">
-              Explore with sample records
+              {c.sampleTitle}
             </p>
             <p className="mt-0.5 text-[13px] leading-snug text-[var(--ink-on-deep-muted)]">
-              Loads Alisa Ivanova (21 vaccines, SOS, docs &amp; meds)
+              {c.sampleBody}
             </p>
           </div>
         </div>
@@ -139,7 +169,7 @@ export function WelcomeScreen({
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Alisa"
+              placeholder={c.namePlaceholder}
               autoComplete="given-name"
               className="field"
             />
@@ -151,7 +181,7 @@ export function WelcomeScreen({
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="Alisa Ivanova"
+              placeholder={c.fullNamePlaceholder}
               autoComplete="name"
               className="field"
             />
@@ -164,7 +194,6 @@ export function WelcomeScreen({
                 label={t.dob}
                 value={dob}
                 onChange={setDob}
-                placeholder="YYYY-MM-DD"
               />
               <p className="field-hint">{t.dobHint}</p>
             </div>
@@ -175,7 +204,7 @@ export function WelcomeScreen({
                 type="text"
                 value={pob}
                 onChange={(e) => setPob(e.target.value)}
-                placeholder="Moscow, Russia"
+                placeholder={c.pobPlaceholder}
                 className="field"
               />
             </div>

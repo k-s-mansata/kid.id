@@ -26,6 +26,7 @@ import {
 import { useKidId } from "@/context/KidIdContext";
 import {
   formatActivityTimestamp,
+  translateActivity,
   formatAge,
   formatDisplayDate,
 } from "@/lib/data";
@@ -54,6 +55,131 @@ function SettingIcon({
   return <span className={`icon-tile icon-tile-sm ${tone}`}>{children}</span>;
 }
 
+const COPY = {
+  en: {
+    photoUpdated: "Profile photo updated",
+    profileUpdated: "Profile updated",
+    invalidGrowth: "Please enter valid weight and height",
+    measurementAdded: "Measurement added",
+    passwordShort: "Password must be at least 6 characters",
+    passwordMismatch: "Passwords do not match",
+    backupCreated: "Encrypted backup created",
+    encryptionFailed: "Encryption failed",
+    backupTitle: (n: string) => `KID.ID encrypted backup (${n})`,
+    backupCopied: "Encrypted backup copied",
+    restored: "Data restored from encrypted backup",
+    restoreFailed: "Invalid backup text or wrong password",
+    demoTitle: "Load demo data",
+    demoBody: "Replace current data with the demo set?",
+    demoConfirm: "Load demo",
+    demoLoaded: "Demo data reloaded",
+    deleteTitle: "Delete child profile and all data",
+    deleteBody: "Delete the child's profile, vaccinations, documents and emergency card from this device? This can't be undone.",
+    deleteConfirm: "Delete all",
+    deleted: "All local data deleted",
+    noGrowthTitle: "No measurements recorded yet",
+    noGrowthBody: "Track weight and height for pediatric check-ups.",
+    kg: "kg",
+    cm: "cm",
+    showLess: "Show less",
+    viewAll: (n: number) => `View all ${n} measurements`,
+    reconfirm: (n: string) => `The child profile has changed. Confirm you are the parent or legal guardian of ${n}.`,
+    consentConfirmed: "Parental consent confirmed",
+    iConfirm: "I confirm",
+    footerTitle: "Private by design",
+    footerBody: "Records are encrypted on this device (AES-256-GCM, with a key the browser never exposes) and nothing is sent to a server. Backups are sealed with a password only you know. Cloud sync and verified doctor access arrive after the UAE launch.",
+    consent: "Parental consent",
+    feedback: "Feedback",
+    profileTitle: "Profile",
+    pob: "Place of birth",
+    pobPlaceholder: "Moscow, Russia",
+    school: "Nursery / school",
+    schoolPlaceholder: "Nursery or school name",
+    save: "Save",
+    measurementTitle: "Measurement",
+    date: "Date",
+    dateHint: "Year-month-day, e.g. 2024-09-14",
+    weight: "Weight, kg",
+    height: "Height, cm",
+    backupSheet: "Backup",
+    backupIntro: "Choose a password — without it nobody can read the backup, including us. Then send the text to yourself (notes, email). Document photos are not included.",
+    password: "Password (min. 6 characters)",
+    repeatPassword: "Repeat password",
+    encrypt: "Encrypt backup",
+    share: "Share",
+    copyBackup: "Copy backup text",
+    restoreSheet: "Restore",
+    restoreIntro: "Paste the backup text and enter its password. Current data will be replaced.",
+    restorePlaceholder: "Paste encrypted backup JSON…",
+    restorePassword: "Backup password (if set)",
+    restore: "Restore",
+    activityTitle: "Activity log",
+    activitySub: "Kept only on this device, never sent anywhere.",
+    noActivity: "No activity yet.",
+  },
+  ru: {
+    photoUpdated: "Фото профиля обновлено",
+    profileUpdated: "Профиль обновлён",
+    invalidGrowth: "Введите корректные вес и рост",
+    measurementAdded: "Измерение добавлено",
+    passwordShort: "Пароль — минимум 6 символов",
+    passwordMismatch: "Пароли не совпадают",
+    backupCreated: "Зашифрованная копия создана",
+    encryptionFailed: "Не удалось зашифровать",
+    backupTitle: (n: string) => `Зашифрованная копия KID.ID (${n})`,
+    backupCopied: "Зашифрованная копия скопирована",
+    restored: "Данные восстановлены из копии",
+    restoreFailed: "Неверный текст копии или пароль",
+    demoTitle: "Загрузить демо-данные",
+    demoBody: "Заменить текущие данные демо-набором?",
+    demoConfirm: "Загрузить",
+    demoLoaded: "Демо-данные загружены",
+    deleteTitle: "Удалить профиль ребёнка и все данные",
+    deleteBody: "Удалить профиль, прививки, документы и экстренную карту с этого устройства? Это действие нельзя отменить.",
+    deleteConfirm: "Удалить всё",
+    deleted: "Все данные на устройстве удалены",
+    noGrowthTitle: "Измерений пока нет",
+    noGrowthBody: "Отмечайте вес и рост к плановым осмотрам у педиатра.",
+    kg: "кг",
+    cm: "см",
+    showLess: "Свернуть",
+    viewAll: (n: number) => `Показать все (${n})`,
+    reconfirm: (n: string) => `Профиль ребёнка изменился. Подтвердите, что вы родитель или законный представитель (${n}).`,
+    consentConfirmed: "Согласие родителя подтверждено",
+    iConfirm: "Подтверждаю",
+    footerTitle: "Приватность по умолчанию",
+    footerBody: "Записи зашифрованы на этом устройстве (AES-256-GCM, ключ браузер никому не выдаёт) и не отправляются на сервер. Резервные копии защищены паролем, который знаете только вы. Облачная синхронизация и доступ для врачей появятся после запуска в ОАЭ.",
+    consent: "Согласие родителя",
+    feedback: "Обратная связь",
+    profileTitle: "Профиль",
+    pob: "Место рождения",
+    pobPlaceholder: "Москва, Россия",
+    school: "Детский сад / школа",
+    schoolPlaceholder: "Название сада или школы",
+    save: "Сохранить",
+    measurementTitle: "Измерение",
+    date: "Дата",
+    dateHint: "Год-месяц-день, например 2024-09-14",
+    weight: "Вес, кг",
+    height: "Рост, см",
+    backupSheet: "Резервная копия",
+    backupIntro: "Придумайте пароль — без него копию не прочтёт никто, включая нас. Затем отправьте текст себе (заметки, почта). Фото документов в копию не входят.",
+    password: "Пароль (минимум 6 символов)",
+    repeatPassword: "Повторите пароль",
+    encrypt: "Зашифровать копию",
+    share: "Поделиться",
+    copyBackup: "Скопировать текст копии",
+    restoreSheet: "Восстановление",
+    restoreIntro: "Вставьте текст копии и введите пароль. Текущие данные будут заменены.",
+    restorePlaceholder: "Вставьте зашифрованную копию (JSON)…",
+    restorePassword: "Пароль копии (если задан)",
+    restore: "Восстановить",
+    activityTitle: "Журнал действий",
+    activitySub: "Хранится только на этом устройстве и никуда не отправляется.",
+    noActivity: "Пока ничего не происходило.",
+  },
+};
+
 export function ProfileScreen({
   onDemoLoaded,
 }: {
@@ -73,6 +199,8 @@ export function ProfileScreen({
   const { openHub, completedCount, totalCount } = useGuide();
   const g = GUIDE_COPY[store.lang];
   const t = UI_COPY[store.lang].profile;
+  const w = UI_COPY[store.lang].welcome;
+  const c = COPY[store.lang];
   const profile = store.profile!;
 
   const photoInputRef = useRef<HTMLInputElement>(null);
@@ -118,7 +246,7 @@ export function ProfileScreen({
     reader.onload = () => {
       if (typeof reader.result === "string") {
         updateProfile({ photoDataUrl: reader.result });
-        showToast("Profile photo updated", "success");
+        showToast(c.photoUpdated, "success");
       }
     };
     reader.readAsDataURL(file);
@@ -147,7 +275,7 @@ export function ProfileScreen({
       currentCountry: editCurrent,
     });
     setEditOpen(false);
-    showToast("Profile updated", "success");
+    showToast(c.profileUpdated, "success");
   };
 
   const handleSaveGrowth = (e: React.FormEvent) => {
@@ -155,32 +283,32 @@ export function ProfileScreen({
     const w = parseFloat(gWeight);
     const h = parseFloat(gHeight);
     if (Number.isNaN(w) || Number.isNaN(h)) {
-      showToast("Please enter valid weight and height", "warning");
+      showToast(c.invalidGrowth, "warning");
       return;
     }
     addGrowth({ date: gDate, weightKg: w, heightCm: h });
     setGWeight("");
     setGHeight("");
     setGrowthOpen(false);
-    showToast("Measurement added", "success");
+    showToast(c.measurementAdded, "success");
   };
 
   const handleEncryptBackup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (bPass1.length < 6) {
-      showToast("Password must be at least 6 characters", "warning");
+      showToast(c.passwordShort, "warning");
       return;
     }
     if (bPass1 !== bPass2) {
-      showToast("Passwords do not match", "error");
+      showToast(c.passwordMismatch, "error");
       return;
     }
     try {
       const cipher = await encryptBackup(store, bPass1);
       setEncryptedText(cipher);
-      showToast("Encrypted backup created", "success");
+      showToast(c.backupCreated, "success");
     } catch {
-      showToast("Encryption failed", "error");
+      showToast(c.encryptionFailed, "error");
     }
   };
 
@@ -189,7 +317,7 @@ export function ProfileScreen({
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `KID.ID Encrypted Backup (${profile.name})`,
+          title: c.backupTitle(profile.name),
           text: encryptedText,
         });
         return;
@@ -198,7 +326,7 @@ export function ProfileScreen({
       }
     }
     await navigator.clipboard.writeText(encryptedText);
-    showToast("Encrypted backup copied", "success");
+    showToast(c.backupCopied, "success");
   };
 
   const handleRestoreBackup = async (e: React.FormEvent) => {
@@ -209,35 +337,35 @@ export function ProfileScreen({
       setRestoreOpen(false);
       setRText("");
       setRPass("");
-      showToast("Data restored from encrypted backup", "success");
+      showToast(c.restored, "success");
     } catch {
-      showToast("Invalid backup text or wrong password", "error");
+      showToast(c.restoreFailed, "error");
     }
   };
 
   const handleLoadDemo = async () => {
     const ok = await showConfirm({
-      title: "Load demo data",
-      description: "Replace current data with the demo set?",
-      confirmLabel: "Load demo",
+      title: c.demoTitle,
+      description: c.demoBody,
+      confirmLabel: c.demoConfirm,
     });
     if (!ok) return;
     loadDemoData(true);
     onDemoLoaded?.();
-    showToast("Demo data reloaded", "success");
+    showToast(c.demoLoaded, "success");
   };
 
   const handleDeleteAll = async () => {
     const ok = await showConfirm({
-      title: "Delete child profile and all data",
+      title: c.deleteTitle,
       description:
-        "Delete the child's profile, vaccinations, documents and emergency card from this device? This cannot be undone.",
-      confirmLabel: "Delete all",
+        c.deleteBody,
+      confirmLabel: c.deleteConfirm,
       destructive: true,
     });
     if (!ok) return;
     deleteAllData();
-    showToast("All local data deleted", "info");
+    showToast(c.deleted, "info");
   };
 
   return (
@@ -330,10 +458,10 @@ export function ProfileScreen({
         {store.growth.length === 0 ? (
           <div className="rounded-2xl p-5 text-center border border-dashed border-[var(--border-strong)] space-y-1">
             <p className="text-sm font-semibold text-[var(--ink-primary)]">
-              No measurements recorded yet
+              {c.noGrowthTitle}
             </p>
             <p className="text-[13px] text-[var(--ink-muted)]">
-              Track weight and height milestones for pediatric checkups.
+              {c.noGrowthBody}
             </p>
           </div>
         ) : (
@@ -341,8 +469,8 @@ export function ProfileScreen({
             {latestGrowth && (
               <div className="grid grid-cols-2 gap-2.5">
                 {[
-                  { icon: Weight, value: latestGrowth.weightKg, unit: "kg", sub: formatDisplayDate(latestGrowth.date, store.lang) },
-                  { icon: Ruler, value: latestGrowth.heightCm, unit: "cm", sub: `${store.growth.length} ${t.measurements}` },
+                  { icon: Weight, value: latestGrowth.weightKg, unit: c.kg, sub: formatDisplayDate(latestGrowth.date, store.lang) },
+                  { icon: Ruler, value: latestGrowth.heightCm, unit: c.cm, sub: `${store.growth.length} ${t.measurements}` },
                 ].map((m) => {
                   const Icon = m.icon;
                   return (
@@ -366,7 +494,7 @@ export function ProfileScreen({
                   className="flex items-center justify-between py-2.5 text-[13px]"
                 >
                   <span className="font-semibold text-[var(--ink-body)] tabular">
-                    {g.weightKg} kg <span className="mx-1 text-[var(--ink-faint)]">·</span> {g.heightCm} cm
+                    {g.weightKg} {c.kg} <span className="mx-1 text-[var(--ink-faint)]">·</span> {g.heightCm} {c.cm}
                   </span>
                   <span className="text-[12px] text-[var(--ink-subtle)] tabular">
                     {formatDisplayDate(g.date, store.lang)}
@@ -381,7 +509,7 @@ export function ProfileScreen({
                 onClick={() => setShowAllGrowth(!showAllGrowth)}
                 className="w-full btn-ghost rounded-xl h-10 text-[13px] text-[var(--teal-700)] cursor-pointer"
               >
-                {showAllGrowth ? "Show less" : `View all ${store.growth.length} measurements`}
+                {showAllGrowth ? c.showLess : c.viewAll(store.growth.length)}
               </button>
             )}
           </>
@@ -496,19 +624,18 @@ export function ProfileScreen({
       {profile.needsConsentReconfirm && (
         <div className="rounded-[var(--radius-xl)] bg-[var(--teal-25)] p-4 ring-1 ring-inset ring-[var(--teal-200)] space-y-3">
           <p className="text-[13px] font-medium leading-relaxed text-[var(--ink-primary)]">
-            The child profile has changed. Confirm you are the parent or legal
-            guardian of {profile.name}.
+            {c.reconfirm(profile.name)}
           </p>
           <button
             type="button"
             onClick={() => {
               confirmConsentReconfirm();
-              showToast("Parental consent confirmed", "success");
+              showToast(c.consentConfirmed, "success");
             }}
             className="btn-primary inline-flex items-center gap-1.5 rounded-xl h-10 px-4 text-[13px] cursor-pointer"
           >
             <CheckCircle2 className="h-4 w-4" />
-            <span>I confirm</span>
+            <span>{c.iConfirm}</span>
           </button>
         </div>
       )}
@@ -517,17 +644,17 @@ export function ProfileScreen({
       <div className="rounded-[var(--radius-xl)] bg-[var(--bg-subtle)] p-4 space-y-3 text-[13px] leading-relaxed text-[var(--ink-muted)]">
         <div className="flex items-center gap-2 text-[var(--ink-primary)] font-semibold">
           <Lock className="h-4 w-4 text-[var(--teal-600)]" />
-          <span>Local-First &amp; Private</span>
+          <span>{c.footerTitle}</span>
         </div>
         <p>
-          Data is encrypted in this browser using AES-GCM and Web Crypto. For real production records, cloud sync and verified doctor access arrive after the UAE launch.
+          {c.footerBody}
         </p>
         <div className="pt-3 border-t border-[var(--border-strong)]/60 flex flex-col gap-1.5 text-[12px] text-[var(--ink-subtle)]">
           <p>
-            Parental consent: {formatDisplayDate(profile.consentRecordedAt || "2026-11-29", store.lang)} · {profile.consentVersion || "v2026-11-11"}
+            {c.consent}: {formatDisplayDate(profile.consentRecordedAt || "2026-11-29", store.lang)} · {profile.consentVersion || "v2026-11-11"}
           </p>
           <p>
-            Feedback:{" "}
+            {c.feedback}:{" "}
             <a
               href="https://www.instagram.com/ler_chirk"
               target="_blank"
@@ -544,12 +671,12 @@ export function ProfileScreen({
       <BottomSheet
         open={editOpen}
         onClose={() => setEditOpen(false)}
-        title="Profile"
+        title={c.profileTitle}
       >
         <form onSubmit={handleSaveProfile} className="space-y-3.5">
           <div>
             <label className="field-label">
-              Child&apos;s name
+              {w.childName}
             </label>
             <input
               type="text"
@@ -560,7 +687,7 @@ export function ProfileScreen({
           </div>
           <div>
             <label className="field-label">
-              Full name (as in passport)
+              {w.fullName}
             </label>
             <input
               type="text"
@@ -571,47 +698,46 @@ export function ProfileScreen({
           </div>
           <div>
             <DatePicker
-              label="Date of birth"
+              label={w.dob}
               value={editDob}
               onChange={setEditDob}
-              placeholder="YYYY-MM-DD"
             />
             <p className="field-hint">
-              Year-month-day, e.g. 2024-09-14
+              {c.dateHint}
             </p>
           </div>
           <div>
             <label className="field-label">
-              Place of birth
+              {c.pob}
             </label>
             <input
               type="text"
               value={editPob}
               onChange={(e) => setEditPob(e.target.value)}
-              placeholder="Moscow, Russia"
+              placeholder={c.pobPlaceholder}
               className="field"
             />
           </div>
           <div>
             <label className="field-label">
-              Nursery / school
+              {c.school}
             </label>
             <input
               type="text"
               value={editSchool}
               onChange={(e) => setEditSchool(e.target.value)}
-              placeholder="Nursery or school name"
+              placeholder={c.schoolPlaceholder}
               className="field"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <CountrySelect
-              label="from"
+              label={w.from}
               value={editFrom}
               onChange={(code) => setEditFrom(code as CountryCode)}
             />
             <CountrySelect
-              label="now in"
+              label={w.nowIn}
               value={editCurrent}
               onChange={(code) => setEditCurrent(code as CountryCode)}
             />
@@ -620,7 +746,7 @@ export function ProfileScreen({
             type="submit"
             className="w-full btn-primary rounded-2xl h-[52px] text-[15px] cursor-pointer"
           >
-            Save
+            {c.save}
           </button>
         </form>
       </BottomSheet>
@@ -629,24 +755,23 @@ export function ProfileScreen({
       <BottomSheet
         open={growthOpen}
         onClose={() => setGrowthOpen(false)}
-        title="Measurement"
+        title={c.measurementTitle}
       >
         <form onSubmit={handleSaveGrowth} className="space-y-3.5">
           <div>
             <DatePicker
-              label="Date"
+              label={c.date}
               value={gDate}
               onChange={setGDate}
-              placeholder="YYYY-MM-DD"
             />
             <p className="field-hint">
-              Year-month-day, e.g. 2024-09-14
+              {c.dateHint}
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="field-label">
-                Weight, kg
+                {c.weight}
               </label>
               <input
                 type="number"
@@ -659,7 +784,7 @@ export function ProfileScreen({
             </div>
             <div>
               <label className="field-label">
-                Height, cm
+                {c.height}
               </label>
               <input
                 type="number"
@@ -675,7 +800,7 @@ export function ProfileScreen({
             type="submit"
             className="w-full btn-primary rounded-2xl h-[52px] text-[15px] cursor-pointer"
           >
-            Save
+            {c.save}
           </button>
         </form>
       </BottomSheet>
@@ -684,33 +809,31 @@ export function ProfileScreen({
       <BottomSheet
         open={backupOpen}
         onClose={() => setBackupOpen(false)}
-        title="Backup"
+        title={c.backupSheet}
       >
         <form onSubmit={handleEncryptBackup} className="space-y-4">
           <p className="text-[13px] leading-relaxed text-[var(--ink-muted)]">
-            Choose a password — without it nobody can read the backup, including
-            us. Then send the text to yourself (notes, email). Document photos
-            are not included.
+            {c.backupIntro}
           </p>
           <input
             type="password"
             value={bPass1}
             onChange={(e) => setBPass1(e.target.value)}
-            placeholder="Password (min. 6 characters)"
+            placeholder={c.password}
             className="field"
           />
           <input
             type="password"
             value={bPass2}
             onChange={(e) => setBPass2(e.target.value)}
-            placeholder="Repeat password"
+            placeholder={c.repeatPassword}
             className="field"
           />
           <button
             type="submit"
             className="w-full btn-primary rounded-2xl h-[52px] text-[15px] cursor-pointer"
           >
-            Encrypt backup
+            {c.encrypt}
           </button>
 
           {encryptedText && (
@@ -728,18 +851,18 @@ export function ProfileScreen({
                   className="btn-primary inline-flex items-center justify-center gap-2 rounded-xl h-12 px-3 text-sm cursor-pointer"
                 >
                   <Share2 className="h-4 w-4" />
-                  <span>Share</span>
+                  <span>{c.share}</span>
                 </button>
                 <button
                   type="button"
                   onClick={async () => {
                     await navigator.clipboard.writeText(encryptedText);
-                    showToast("Encrypted backup copied", "success");
+                    showToast(c.backupCopied, "success");
                   }}
                   className="btn-secondary inline-flex items-center justify-center gap-2 rounded-xl h-12 px-3 text-sm cursor-pointer"
                 >
                   <Copy className="h-4 w-4" />
-                  <span>Copy backup text</span>
+                  <span>{c.copyBackup}</span>
                 </button>
               </div>
             </div>
@@ -751,32 +874,31 @@ export function ProfileScreen({
       <BottomSheet
         open={restoreOpen}
         onClose={() => setRestoreOpen(false)}
-        title="Restore"
+        title={c.restoreSheet}
       >
         <form onSubmit={handleRestoreBackup} className="space-y-4">
           <p className="text-[13px] leading-relaxed text-[var(--ink-muted)]">
-            Paste the backup text and enter its password. Current data will be
-            replaced.
+            {c.restoreIntro}
           </p>
           <textarea
             rows={4}
             value={rText}
             onChange={(e) => setRText(e.target.value)}
-            placeholder="Paste encrypted backup JSON…"
+            placeholder={c.restorePlaceholder}
             className="field tabular text-[13px]"
           />
           <input
             type="password"
             value={rPass}
             onChange={(e) => setRPass(e.target.value)}
-            placeholder="Backup password (if set)"
+            placeholder={c.restorePassword}
             className="field"
           />
           <button
             type="submit"
             className="w-full btn-primary rounded-2xl h-[52px] text-[15px] cursor-pointer"
           >
-            Restore
+            {c.restore}
           </button>
         </form>
       </BottomSheet>
@@ -785,11 +907,11 @@ export function ProfileScreen({
       <BottomSheet
         open={activityOpen}
         onClose={() => setActivityOpen(false)}
-        title="Activity log"
-        subtitle="Kept only on this phone, encrypted with the rest of the data."
+        title={c.activityTitle}
+        subtitle={c.activitySub}
       >
         {store.activityLog.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-[var(--border-strong)] p-5 text-center text-[13px] text-[var(--ink-muted)]">No activity yet.</p>
+          <p className="rounded-2xl border border-dashed border-[var(--border-strong)] p-5 text-center text-[13px] text-[var(--ink-muted)]">{c.noActivity}</p>
         ) : (
           <div className="space-y-2">
             {store.activityLog.map((entry) => (
@@ -798,10 +920,10 @@ export function ProfileScreen({
                 className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--bg-muted)] px-3.5 py-3 ring-1 ring-inset ring-[var(--border-hairline)]"
               >
                 <span className="text-[13px] font-medium text-[var(--ink-primary)]">
-                  {entry.action}
+                  {translateActivity(entry.action, store.lang)}
                 </span>
                 <span className="text-[12px] tabular text-[var(--ink-subtle)] shrink-0">
-                  {formatActivityTimestamp(entry.timestamp)}
+                  {formatActivityTimestamp(entry.timestamp, store.lang)}
                 </span>
               </div>
             ))}

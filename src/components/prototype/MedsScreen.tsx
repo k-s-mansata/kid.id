@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { FlaskConical, Info, Pill, Plus, Search } from "lucide-react";
 import { useKidId } from "@/context/KidIdContext";
-import { COUNTRIES } from "@/lib/data";
+import { COUNTRIES, localizeMedicine } from "@/lib/data";
 import { UI_COPY } from "@/lib/i18n";
 import { CountryCode } from "@/lib/types";
 import { BottomSheet } from "@/components/ui/BottomSheet";
@@ -12,10 +12,53 @@ import { FlagIcon, getCountryShortName } from "@/lib/countries";
 import { useToast } from "@/components/ui/ToastAndConfirm";
 import { ScreenHeader } from "@/components/ui/Screen";
 
+const COPY = {
+  en: {
+    compareIn: "Compare equivalents in",
+    selectCountry: "Select country for equivalents...",
+    noMatches: (q: string) => `No matches for “${q}”`,
+    category: { OTC: "OTC", Rx: "Rx", formula: "Formula" },
+    enterName: "Please enter a medicine name",
+    general: "General",
+    added: "Medicine added",
+    addTitle: "Add medicine",
+    atHome: "Name at home",
+    homePlaceholder: "Нурофен детский",
+    purpose: "Purpose",
+    purposePlaceholder: "Fever & pain",
+    ingredient: "Active ingredient",
+    ingredientPlaceholder: "ibuprofen 100 mg/5 ml",
+    namesPlaceholder: "Names, comma-separated",
+    save: "Save",
+  },
+  ru: {
+    compareIn: "Аналоги в стране",
+    selectCountry: "Выберите страну для аналогов...",
+    noMatches: (q: string) => `Ничего не найдено по запросу «${q}»`,
+    category: { OTC: "Без рецепта", Rx: "По рецепту", formula: "Смесь" },
+    enterName: "Введите название лекарства",
+    general: "Общее",
+    added: "Лекарство добавлено",
+    addTitle: "Новое лекарство",
+    atHome: "Название дома",
+    homePlaceholder: "Нурофен детский",
+    purpose: "Назначение",
+    purposePlaceholder: "Жар и боль",
+    ingredient: "Действующее вещество",
+    ingredientPlaceholder: "ибупрофен 100 мг/5 мл",
+    namesPlaceholder: "Названия через запятую",
+    save: "Сохранить",
+  },
+};
+
+const EQ_COUNTRIES = ["AE", "RU", "GB", "US", "DE"] as const;
+
 export function MedsScreen() {
   const { store, addMedicine } = useKidId();
   const { showToast } = useToast();
   const t = UI_COPY[store.lang].meds;
+  const c = COPY[store.lang];
+  const lang = store.lang;
 
   const [country, setCountry] = useState<CountryCode>(
     store.profile?.currentCountry || "AE"
@@ -32,10 +75,15 @@ export function MedsScreen() {
   const [eqUS, setEqUS] = useState("");
   const [eqDE, setEqDE] = useState("");
 
+  const medicines = useMemo(
+    () => store.medicines.map((m) => localizeMedicine(m, lang)),
+    [store.medicines, lang]
+  );
+
   const filteredMeds = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return store.medicines;
-    return store.medicines.filter((m) => {
+    if (!q) return medicines;
+    return medicines.filter((m) => {
       const inHome = m.homeName.toLowerCase().includes(q);
       const inIng = m.ingredient.toLowerCase().includes(q);
       const inPurpose = m.purpose.toLowerCase().includes(q);
@@ -44,7 +92,7 @@ export function MedsScreen() {
         .some((e) => e.toLowerCase().includes(q));
       return inHome || inIng || inPurpose || inEq;
     });
-  }, [query, store.medicines]);
+  }, [query, medicines]);
 
   const splitComma = (val: string) =>
     val
@@ -55,12 +103,12 @@ export function MedsScreen() {
   const handleAddMedicine = (e: React.FormEvent) => {
     e.preventDefault();
     if (!homeName.trim()) {
-      showToast("Please enter a medicine name", "warning");
+      showToast(c.enterName, "warning");
       return;
     }
     addMedicine({
       homeName: homeName.trim(),
-      purpose: purpose.trim() || "General",
+      purpose: purpose.trim() || c.general,
       ingredient: ingredient.trim() || "—",
       category: "OTC",
       equivalents: {
@@ -80,7 +128,7 @@ export function MedsScreen() {
     setEqUS("");
     setEqDE("");
     setAddOpen(false);
-    showToast("Medicine added", "success");
+    showToast(c.added, "success");
   };
 
   const countryMeta = COUNTRIES.find((c) => c.code === country);
@@ -110,14 +158,14 @@ export function MedsScreen() {
       {/* Country + search */}
       <div data-guide="meds.country" className="card p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="eyebrow">Compare Equivalents In</span>
+          <span className="eyebrow">{c.compareIn}</span>
           <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--teal-700)]">
             <FlagIcon code={country} className="w-[18px] h-[13px] rounded-[3px] shadow-[0_0_0_0.5px_rgba(0,0,0,0.15)]" />
-            {getCountryShortName(country)}
+            {getCountryShortName(country, lang)}
           </span>
         </div>
         <CountrySelect
-          placeholder="Select country for equivalents..."
+          placeholder={c.selectCountry}
           value={country}
           onChange={(code) => setCountry(code as CountryCode)}
         />
@@ -138,7 +186,7 @@ export function MedsScreen() {
         {filteredMeds.length === 0 && (
           <div className="rounded-[var(--radius-xl)] border border-dashed border-[var(--border-strong)] p-6 text-center text-[13px] text-[var(--ink-muted)]">
             <Search className="mx-auto mb-2 h-5 w-5 text-[var(--ink-faint)]" />
-            No matches for “{query}”
+            {c.noMatches(query)}
           </div>
         )}
         {filteredMeds.map((med, i) => {
@@ -157,7 +205,7 @@ export function MedsScreen() {
                     <p className="text-[13px] text-[var(--ink-muted)]">{med.purpose}</p>
                   </div>
                 </div>
-                <span className="badge badge-neutral shrink-0">{med.category}</span>
+                <span className="badge badge-neutral shrink-0">{c.category[med.category] ?? med.category}</span>
               </div>
 
               <p className="flex items-start gap-2 text-[13px] text-[var(--ink-muted)]">
@@ -197,64 +245,58 @@ export function MedsScreen() {
       <BottomSheet
         open={addOpen}
         onClose={() => setAddOpen(false)}
-        title="Add medicine"
+        title={c.addTitle}
       >
         <form onSubmit={handleAddMedicine} className="space-y-4">
           <div>
-            <label className="field-label">
-              At home
-            </label>
+            <label className="field-label">{c.atHome}</label>
             <input
               type="text"
               value={homeName}
               onChange={(e) => setHomeName(e.target.value)}
-              placeholder="Нурофен детский"
+              placeholder={c.homePlaceholder}
               className="field"
             />
           </div>
           <div>
-            <label className="field-label">
-              Purpose
-            </label>
+            <label className="field-label">{c.purpose}</label>
             <input
               type="text"
               value={purpose}
               onChange={(e) => setPurpose(e.target.value)}
-              placeholder="Fever & pain"
+              placeholder={c.purposePlaceholder}
               className="field"
             />
           </div>
           <div>
-            <label className="field-label">
-              Active ingredient
-            </label>
+            <label className="field-label">{c.ingredient}</label>
             <input
               type="text"
               value={ingredient}
               onChange={(e) => setIngredient(e.target.value)}
-              placeholder="ibuprofen 100 mg/5 ml"
+              placeholder={c.ingredientPlaceholder}
               className="field"
             />
           </div>
 
           {(
             [
-              ["AE · UAE", eqAE, setEqAE],
-              ["RU · Russia", eqRU, setEqRU],
-              ["GB · United Kingdom", eqGB, setEqGB],
-              ["US · United States", eqUS, setEqUS],
-              ["DE · Germany", eqDE, setEqDE],
+              [eqAE, setEqAE],
+              [eqRU, setEqRU],
+              [eqGB, setEqGB],
+              [eqUS, setEqUS],
+              [eqDE, setEqDE],
             ] as const
-          ).map(([label, val, setter]) => (
-            <div key={label}>
+          ).map(([val, setter], idx) => (
+            <div key={EQ_COUNTRIES[idx]}>
               <label className="field-label">
-                {label}
+                {EQ_COUNTRIES[idx]} · {getCountryShortName(EQ_COUNTRIES[idx], lang)}
               </label>
               <input
                 type="text"
                 value={val}
                 onChange={(e) => setter(e.target.value)}
-                placeholder="names, comma-separated"
+                placeholder={c.namesPlaceholder}
                 className="field"
               />
             </div>
@@ -264,7 +306,7 @@ export function MedsScreen() {
             type="submit"
             className="w-full btn-primary rounded-2xl h-[52px] text-[15px] cursor-pointer"
           >
-            Save
+            {c.save}
           </button>
         </form>
       </BottomSheet>

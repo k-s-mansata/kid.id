@@ -110,6 +110,53 @@ export function translateVaccineName(name: string, lang: AppLang): string {
   return VACCINE_RU_MAP[name] || name;
 }
 
+const DOSE_RU: Record<string, string> = {
+  "1st": "1-я доза",
+  "2nd": "2-я доза",
+  "3rd": "3-я доза",
+  "4th": "4-я доза",
+  booster: "ревакцинация",
+  "2nd booster": "2-я ревакцинация",
+  "pre-school": "перед школой",
+  yearly: "ежегодно",
+};
+
+const NONE_RU: Record<string, string> = {
+  "none known": "Нет известных",
+  none: "Нет",
+  "no known allergies": "Нет известных аллергий",
+};
+
+/** "None known" / "None" placeholders in the UI language; real values are left as typed. */
+export function translateNone(value: string, lang: AppLang): string {
+  if (lang === "en" || !value) return value;
+  return NONE_RU[value.trim().toLowerCase()] ?? value;
+}
+
+/** Schedule age labels ("birth", "2 m", "6 w") in the UI language. */
+export function translateAgeLabel(label: string, lang: AppLang): string {
+  if (lang === "en") return label;
+  if (label === "birth") return "при рождении";
+  return label.replace(/ m$/, " мес").replace(/ w$/, " нед");
+}
+
+/** True once the parent has entered any of the facts a rescuer needs. */
+export function isEmergencyCardStarted(card: EmergencyCard): boolean {
+  const blood = (card.bloodType || "").trim();
+  return Boolean(
+    (blood && blood !== "Unknown") ||
+      card.allergies?.trim() ||
+      card.conditions?.trim() ||
+      card.parentPhone?.trim()
+  );
+}
+
+/** Schedule dose labels ("1st", "booster") in the UI language; free text is left as typed. */
+export function translateDose(dose: string, lang: AppLang): string {
+  if (lang === "en" || !dose) return dose;
+  return DOSE_RU[dose.trim().toLowerCase()] ?? dose;
+}
+
 export function normalizeVaccineKey(name: string): string {
   const n = name.toLowerCase();
   if (n.includes("bcg")) return "bcg";
@@ -439,7 +486,7 @@ export const EMPTY_EMERGENCY_CARD: EmergencyCard = {
   notes: "",
 };
 
-export function createDemoStore(): KidIdStore {
+function buildDemoStore(): KidIdStore {
   // Ordered newest-first for Recorded doses (21 done), plus 9 overdue + 2 due (UAE schedule)
   const demoVaccines: VaccineRecord[] = [
     { id: "v-21", vaccine: "Polio (IPV)", dose: "2nd booster", date: "2026-05-14", status: "done", clinic: "Children's clinic №12, Moscow", batch: "OPV-88", country: "Russia" },
@@ -597,15 +644,38 @@ export function formatDisplayDate(
   });
 }
 
-export function formatActivityTimestamp(iso: string): string {
+const ACTIVITY_RU: Array<[string, string]> = [
+  ["Consent given", "Согласие дано"],
+  ["Consent re-confirmed", "Согласие подтверждено повторно"],
+  ["Emergency card PDF created", "Создан PDF экстренной карты"],
+  ["Emergency card shared", "Экстренная карта отправлена"],
+  ["FHIR summary exported", "Экспортирована сводка FHIR"],
+  ["Lock-screen card / Medical ID text made", "Создана картинка для экрана блокировки / текст Medical ID"],
+  ["Vaccination card PDF created", "Создан PDF прививочной карты"],
+  ["Emergency card shown as QR", "Экстренная карта показана как QR"],
+  ["Reminders added to calendar", "Напоминания добавлены в календарь"],
+];
+
+/** Activity log entries are stored in English; show known ones in the UI language. */
+export function translateActivity(action: string, lang: AppLang): string {
+  if (lang === "en") return action;
+  for (const [en, ru] of ACTIVITY_RU) {
+    if (action === en) return ru;
+    if (action.startsWith(`${en} · `)) return ru + action.slice(en.length);
+  }
+  return action;
+}
+
+export function formatActivityTimestamp(iso: string, lang: AppLang = "en"): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  const datePart = d.toLocaleDateString("en-GB", {
+  const locale = lang === "ru" ? "ru-RU" : "en-GB";
+  const datePart = d.toLocaleDateString(locale, {
     day: "numeric",
     month: "short",
     year: "numeric",
   });
-  const timePart = d.toLocaleTimeString("en-GB", {
+  const timePart = d.toLocaleTimeString(locale, {
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -685,4 +755,111 @@ export function parseCertificateText(raw: string): Array<{
   }
 
   return results;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Russian display text for the preloaded reference data                      */
+/* -------------------------------------------------------------------------- */
+
+const MEDICINE_RU: Record<string, { purpose: string; ingredient: string; safetyNote: string }> = {
+  "med-1": {
+    purpose: "Жар и боль",
+    ingredient: "ибупрофен 100 мг/5 мл",
+    safetyNote: "То же действующее вещество. Проверьте концентрацию на упаковке — мерные ложки отличаются.",
+  },
+  "med-2": {
+    purpose: "Жар и боль",
+    ingredient: "парацетамол 120 мг/5 мл",
+    safetyNote: "То же действующее вещество (в США — ацетаминофен). Внимательно проверьте концентрацию.",
+  },
+  "med-3": {
+    purpose: "Аллергия",
+    ingredient: "цетиризин, капли",
+    safetyNote: "Минимальный возраст для капель и сиропа разный — проверьте на местной упаковке.",
+  },
+  "med-4": {
+    purpose: "Диарея",
+    ingredient: "диосмектит",
+    safetyNote: "В Великобритании и США детям обычно рекомендуют регидратационные соли, а не адсорбенты.",
+  },
+  "med-5": {
+    purpose: "Регидратация",
+    ingredient: "соли для пероральной регидратации",
+    safetyNote: "Разводите строго тем объёмом чистой воды, который указан на местном пакетике.",
+  },
+  "med-6": {
+    purpose: "Противовирусные свечи",
+    ingredient: "интерферон альфа-2b",
+    safetyNote: "За рубежом аналог не применяется — хороший вопрос для нового педиатра.",
+  },
+  "med-7": {
+    purpose: "Смесь на козьем молоке",
+    ingredient: "смесь на основе козьего молока",
+    safetyNote: "Переходите на новую смесь постепенно и сверяйте номер ступени с возрастом.",
+  },
+  "med-8": {
+    purpose: "Опрелости / кожа",
+    ingredient: "декспантенол 5%",
+    safetyNote: "При опрелостях выбирайте мазь (лучше защищает), а не лёгкий крем.",
+  },
+  "med-9": {
+    purpose: "Солевой раствор для носа",
+    ingredient: "изотоническая морская вода",
+    safetyNote: "Для младенцев — насадка с мягкой струёй или капли в одноразовых тюбиках.",
+  },
+  "med-10": {
+    purpose: "Колики / газы",
+    ingredient: "симетикон, капли",
+    safetyNote: "Дозировку капель на одно кормление сверяйте с местным флаконом.",
+  },
+};
+
+const EQUIVALENT_RU: Record<string, string> = {
+  "Not sold — consult pediatrician": "Не продаётся — спросите педиатра",
+  "Not used in UK pediatrics": "Не применяется в педиатрии Великобритании",
+  "Not FDA-approved for routine viral use": "Не одобрен FDA для лечения вирусных инфекций",
+};
+
+/**
+ * Preloaded medicines carry Russian display text; anything the parent added or
+ * edited is shown exactly as typed.
+ */
+export function localizeMedicine(m: MedicineItem, lang: AppLang): MedicineItem {
+  if (lang === "en") return m;
+  const ru = MEDICINE_RU[m.id];
+  const original = PRELOADED_MEDICINES.find((p) => p.id === m.id);
+  if (!ru || !original || original.purpose !== m.purpose) return m;
+  const equivalents = Object.fromEntries(
+    Object.entries(m.equivalents).map(([cc, names]) => [cc, names.map((n) => EQUIVALENT_RU[n] ?? n)])
+  ) as MedicineItem["equivalents"];
+  return { ...m, ...ru, equivalents };
+}
+
+const DEMO_RU = {
+  placeOfBirth: "Москва, Россия",
+  docs: {
+    "doc-1": { title: "Свидетельство о рождении", notes: "Москва · RU + EN перевод" },
+    "doc-2": { title: "Зачисление в детский сад" },
+    "doc-3": { title: "Резидентская виза ОАЭ" },
+    "doc-4": { title: "Карта медицинской страховки" },
+  } as Record<string, { title: string; notes?: string }>,
+  people: {
+    "tc-1": { name: "Папа", role: "Родитель" },
+    "tc-2": { name: "Няня", role: "Няня" },
+  } as Record<string, { name: string; role: string }>,
+};
+
+/**
+ * Demo data in the UI language. Emergency card fields stay in English: the card
+ * itself is translated for whoever reads it via the card-language switch.
+ */
+export function createDemoStore(lang: AppLang = "en"): KidIdStore {
+  const demo = buildDemoStore();
+  if (lang !== "ru") return demo;
+  return {
+    ...demo,
+    profile: demo.profile ? { ...demo.profile, placeOfBirth: DEMO_RU.placeOfBirth } : demo.profile,
+    documents: demo.documents.map((d) => ({ ...d, ...DEMO_RU.docs[d.id] })),
+    trustedCircle: demo.trustedCircle.map((p) => ({ ...p, ...DEMO_RU.people[p.id] })),
+  };
 }

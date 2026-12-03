@@ -125,7 +125,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 onClick={() => handleConfirmChoice(false)}
                 className="btn-secondary h-12 rounded-2xl px-4 text-sm cursor-pointer"
               >
-                {confirmState.options.cancelLabel || "Cancel"}
+                {confirmState.options.cancelLabel || (document.documentElement.lang === "ru" ? "Отмена" : "Cancel")}
               </button>
               <button
                 type="button"
@@ -136,7 +136,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                     : "btn-primary"
                 }`}
               >
-                {confirmState.options.confirmLabel || "Confirm"}
+                {confirmState.options.confirmLabel || (document.documentElement.lang === "ru" ? "Подтвердить" : "Confirm")}
               </button>
             </div>
           </div>

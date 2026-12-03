@@ -103,6 +103,8 @@ interface GuideContextValue {
   startTour: (id: string) => void;
   completedCount: number;
   totalCount: number;
+  /** Presenter reset: clears tour progress and skips the first-visit card. */
+  presenterReset: () => void;
 }
 
 interface GuideInternal {
@@ -140,9 +142,9 @@ function GuideCard({ currentStep }: PopoverContentProps) {
         <span className="icon-tile h-11 w-11 rounded-[14px]">
           <Signpost className="h-5 w-5" />
         </span>
-        <h3 className="mt-3.5 font-editorial text-[20px] leading-tight font-semibold text-[var(--ink-primary)]">
+        <h2 className="mt-3.5 font-editorial text-[20px] leading-tight font-semibold text-[var(--ink-primary)]">
           {c.introTitle}
-        </h3>
+        </h2>
         <p className="mt-2 text-[14px] leading-relaxed text-[var(--ink-muted)]">{c.introBody}</p>
         <div className="mt-5 grid grid-cols-2 gap-2.5">
           <button type="button" onClick={g.introLater} className="btn-secondary h-11 rounded-2xl text-sm cursor-pointer">
@@ -178,7 +180,7 @@ function GuideCard({ currentStep }: PopoverContentProps) {
           <span className="truncate text-[12px] font-semibold text-[var(--ink-muted)]">
             {tour.title[g.lang]}
           </span>
-          <span className="shrink-0 text-[12px] text-[var(--ink-faint)] tabular">
+          <span className="shrink-0 text-[12px] text-[var(--ink-subtle)] tabular">
             · {c.stepOf(currentStep + 1, steps.length)}
           </span>
         </span>
@@ -194,9 +196,9 @@ function GuideCard({ currentStep }: PopoverContentProps) {
 
       {/* Body (keyed so each step animates in) */}
       <div key={currentStep} className="px-4 pt-2 pb-4 animate-fade-in">
-        <h3 className="font-editorial text-[19px] leading-snug font-semibold text-[var(--ink-primary)]">
+        <h2 className="font-editorial text-[19px] leading-snug font-semibold text-[var(--ink-primary)]">
           {step.title[g.lang]}
-        </h3>
+        </h2>
         <p className="mt-1.5 text-[14px] leading-relaxed text-[var(--ink-muted)]">{step.body[g.lang]}</p>
       </div>
 
@@ -569,6 +571,7 @@ export function GuideProvider({
   useEffect(() => {
     if (progress.introSeen) return;
     const t = setTimeout(() => {
+      if (readProgress().introSeen) return;
       if (!exists("nav.guide") || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       setActive({ kind: "intro" });
       openSteps([{ selector: sel("nav.guide"), content: "", position: placer("bottom") }]);
@@ -584,8 +587,13 @@ export function GuideProvider({
       startTour,
       completedCount: tours.filter((t) => progress.completed.includes(t.id)).length,
       totalCount: tours.length,
+      presenterReset: () => {
+        closeTour();
+        setHubOpen(false);
+        saveProgress(() => ({ introSeen: true, completed: [] }));
+      },
     }),
-    [startTour, tours, progress.completed]
+    [startTour, tours, progress.completed, closeTour, saveProgress]
   );
 
   const internalValue = useMemo<GuideInternal>(

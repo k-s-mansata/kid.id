@@ -3,6 +3,7 @@
 import React, { useEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useAppLang } from "@/context/KidIdContext";
 
 const emptySubscribe = () => () => {};
 const useIsClient = () =>
@@ -28,6 +29,7 @@ export function BottomSheet({
   children,
 }: BottomSheetProps) {
   const isClient = useIsClient();
+  const lang = useAppLang();
 
   useEffect(() => {
     if (!open) return;
@@ -76,7 +78,7 @@ export function BottomSheet({
             type="button"
             onClick={onClose}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--border-hairline)] transition-colors cursor-pointer"
-            aria-label="Close"
+            aria-label={lang === "ru" ? "Закрыть" : "Close"}
           >
             <X className="h-[18px] w-[18px]" />
           </button>

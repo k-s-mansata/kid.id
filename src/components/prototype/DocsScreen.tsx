@@ -48,10 +48,64 @@ const DOC_CATEGORIES: DocCategory[] = [
   "Other",
 ];
 
+const COPY = {
+  en: {
+    attached: (f: string) => `Attached ${f}`,
+    enterTitle: "Please enter a document title",
+    saved: "Document saved on this device",
+    deleteTitle: (d: string) => `Delete “${d}”?`,
+    deleteBody: "This document will be removed from this device. This can't be undone.",
+    delete: "Delete",
+    deleted: "Document deleted",
+    emptyTitle: "No documents saved yet",
+    emptyBody: "Add birth certificates, passports, visas or school records. Everything stays private on this device.",
+    addFirst: "Add first document",
+    document: "Document",
+    categoryLabel: "Category",
+    languagesLabel: "Languages",
+    file: "File",
+    addTitle: "Add document",
+    title: "Title",
+    titlePlaceholder: "Birth certificate",
+    expires: "Expires",
+    expiresHint: "Optional expiry date",
+    gallery: "Gallery",
+    chooseFile: "Choose file",
+    attachedLabel: "Attached",
+    save: "Save",
+  },
+  ru: {
+    attached: (f: string) => `Прикреплён файл ${f}`,
+    enterTitle: "Введите название документа",
+    saved: "Документ сохранён на этом устройстве",
+    deleteTitle: (d: string) => `Удалить «${d}»?`,
+    deleteBody: "Документ будет удалён с этого устройства. Это действие нельзя отменить.",
+    delete: "Удалить",
+    deleted: "Документ удалён",
+    emptyTitle: "Документов пока нет",
+    emptyBody: "Добавьте свидетельство о рождении, паспорт, визу или документы из школы. Всё хранится только на этом устройстве.",
+    addFirst: "Добавить первый документ",
+    document: "Документ",
+    categoryLabel: "Категория",
+    languagesLabel: "Языки",
+    file: "Файл",
+    addTitle: "Новый документ",
+    title: "Название",
+    titlePlaceholder: "Свидетельство о рождении",
+    expires: "Действует до",
+    expiresHint: "Необязательно",
+    gallery: "Галерея",
+    chooseFile: "Выбрать файл",
+    attachedLabel: "Прикреплено",
+    save: "Сохранить",
+  },
+};
+
 export function DocsScreen() {
   const { store, addDocument, deleteDocument } = useKidId();
   const { showToast, showConfirm } = useToast();
   const t = UI_COPY[store.lang].docs;
+  const c = COPY[store.lang];
 
   const [detailDoc, setDetailDoc] = useState<DocItem | null>(null);
   const [addOpen, setAddOpen] = useState(false);
@@ -77,13 +131,13 @@ export function DocsScreen() {
       }
     };
     reader.readAsDataURL(file);
-    showToast(`Attached ${file.name}`, "info");
+    showToast(c.attached(file.name), "info");
   };
 
   const handleSaveDoc = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
-      showToast("Please enter a document title", "warning");
+      showToast(c.enterTitle, "warning");
       return;
     }
     addDocument({
@@ -101,22 +155,21 @@ export function DocsScreen() {
     setFileName("");
     setFileDataUrl("");
     setAddOpen(false);
-    showToast("Document saved locally", "success");
+    showToast(c.saved, "success");
   };
 
   const handleDeleteDoc = async () => {
     if (!detailDoc) return;
     const confirmed = await showConfirm({
-      title: `Delete "${detailDoc.title}"?`,
-      description:
-        "Are you sure you want to delete this document? This cannot be undone.",
-      confirmLabel: "Delete",
+      title: c.deleteTitle(detailDoc.title),
+      description: c.deleteBody,
+      confirmLabel: c.delete,
       destructive: true,
     });
     if (confirmed) {
       deleteDocument(detailDoc.id);
       setDetailDoc(null);
-      showToast("Document deleted", "info");
+      showToast(c.deleted, "info");
     }
   };
 
@@ -144,10 +197,10 @@ export function DocsScreen() {
           </span>
           <div className="space-y-1.5">
             <p className="text-[15px] font-semibold text-[var(--ink-primary)]">
-              No documents saved yet
+              {c.emptyTitle}
             </p>
             <p className="text-[13px] text-[var(--ink-muted)] max-w-xs leading-relaxed">
-              Add birth certificates, passports, visas, or school records. Everything stays private in this browser.
+              {c.emptyBody}
             </p>
           </div>
           <button
@@ -156,7 +209,7 @@ export function DocsScreen() {
             className="btn-primary rounded-full h-11 px-5 text-sm inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="h-4 w-4" />
-            <span>Add first document</span>
+            <span>{c.addFirst}</span>
           </button>
         </div>
       ) : (
@@ -222,17 +275,17 @@ export function DocsScreen() {
       <BottomSheet
         open={Boolean(detailDoc)}
         onClose={() => setDetailDoc(null)}
-        title={detailDoc?.title || "Document"}
+        title={detailDoc?.title || c.document}
       >
         {detailDoc && (
           <div className="space-y-4">
             <div className="rounded-2xl bg-[var(--bg-muted)] p-4 ring-1 ring-inset ring-[var(--border-hairline)] space-y-2">
               <p className="text-[13px] text-[var(--ink-muted)]">
-                Category:{" "}
+                {c.categoryLabel}:{" "}
                 <strong className="text-[var(--ink-primary)]">
                   {t.categories[detailDoc.category] || detailDoc.category}
                 </strong>{" "}
-                · Languages:{" "}
+                · {c.languagesLabel}:{" "}
                 <strong className="text-[var(--ink-primary)]">
                   {detailDoc.languages}
                 </strong>
@@ -250,7 +303,7 @@ export function DocsScreen() {
               )}
               {detailDoc.fileName && (
                 <p className="text-[13px] font-medium text-[var(--teal-700)]">
-                  File: {detailDoc.fileName}
+                  {c.file}: {detailDoc.fileName}
                 </p>
               )}
             </div>
@@ -270,7 +323,7 @@ export function DocsScreen() {
               className="w-full btn-danger-ghost rounded-2xl h-[52px] text-[15px] inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <Trash2 className="h-4 w-4" />
-              <span>Delete</span>
+              <span>{c.delete}</span>
             </button>
           </div>
         )}
@@ -280,26 +333,22 @@ export function DocsScreen() {
       <BottomSheet
         open={addOpen}
         onClose={() => setAddOpen(false)}
-        title="Add document"
+        title={c.addTitle}
       >
         <form onSubmit={handleSaveDoc} className="space-y-4">
           <div>
-            <label className="field-label">
-              Title
-            </label>
+            <label className="field-label">{c.title}</label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Birth certificate"
+              placeholder={c.titlePlaceholder}
               className="field"
             />
           </div>
 
           <div>
-            <label className="field-label">
-              Category
-            </label>
+            <label className="field-label">{c.categoryLabel}</label>
             <div className="flex flex-wrap gap-2">
               {DOC_CATEGORIES.map((cat) => (
                 <button
@@ -309,7 +358,7 @@ export function DocsScreen() {
                   data-active={category === cat}
                   className="chip"
                 >
-                  {cat}
+                  {t.categories[cat] || cat}
                 </button>
               ))}
             </div>
@@ -317,9 +366,7 @@ export function DocsScreen() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="field-label">
-                Languages
-              </label>
+              <label className="field-label">{c.languagesLabel}</label>
               <input
                 type="text"
                 value={languages}
@@ -330,13 +377,12 @@ export function DocsScreen() {
             </div>
             <div>
               <DatePicker
-                label="Expires"
+                label={c.expires}
                 value={expires}
                 onChange={setExpires}
-                placeholder="YYYY-MM-DD"
               />
               <p className="field-hint">
-                Optional expiry date
+                {c.expiresHint}
               </p>
             </div>
           </div>
@@ -361,7 +407,7 @@ export function DocsScreen() {
               className="btn-secondary rounded-2xl h-12 px-3 text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <ImageIcon className="h-[18px] w-[18px] text-[var(--teal-600)]" />
-              <span>Gallery</span>
+              <span>{c.gallery}</span>
             </button>
             <button
               type="button"
@@ -369,14 +415,14 @@ export function DocsScreen() {
               className="btn-secondary rounded-2xl h-12 px-3 text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <FolderOpen className="h-[18px] w-[18px] text-[var(--teal-600)]" />
-              <span>Choose file</span>
+              <span>{c.chooseFile}</span>
             </button>
           </div>
 
           {fileName && (
             <p className="flex items-center gap-2 rounded-xl bg-[var(--teal-25)] ring-1 ring-inset ring-[var(--teal-100)] px-3 py-2.5 text-[13px] font-medium text-[var(--teal-700)]">
               <Paperclip className="h-4 w-4 shrink-0" />
-              Attached: {fileName}
+              {c.attachedLabel}: {fileName}
             </p>
           )}
 
@@ -384,7 +430,7 @@ export function DocsScreen() {
             type="submit"
             className="w-full btn-primary rounded-2xl h-[52px] text-[15px] cursor-pointer"
           >
-            Save
+            {c.save}
           </button>
         </form>
       </BottomSheet>

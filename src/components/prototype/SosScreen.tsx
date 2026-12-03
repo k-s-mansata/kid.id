@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
-import QRCode from "qrcode";
+import React, { Suspense, lazy, useEffect, useState } from "react";
 import {
   Ambulance,
   Copy,
@@ -23,7 +22,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import { useKidId } from "@/context/KidIdContext";
-import { COUNTRIES, formatAge, formatDisplayDate } from "@/lib/data";
+import { COUNTRIES, formatAge, formatDisplayDate, isEmergencyCardStarted } from "@/lib/data";
 import { SOS_CARD_LABELS, UI_COPY } from "@/lib/i18n";
 import { EmergencyCard, SosCardLang } from "@/lib/types";
 import {
@@ -35,7 +34,20 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useToast } from "@/components/ui/ToastAndConfirm";
 import { ScreenHeader } from "@/components/ui/Screen";
-import { PhoneInput, isPhoneValueValid } from "@/components/ui/PhoneInput";
+import { getCountryShortName } from "@/lib/countries";
+
+// Phone validation metadata (~145 KB) loads only when the card is edited.
+const loadPhoneInput = () => import("@/components/ui/PhoneInput");
+const PhoneInput = lazy(() => loadPhoneInput().then((m) => ({ default: m.PhoneInput })));
+
+function PhoneFieldFallback({ label }: { label: string }) {
+  return (
+    <div>
+      <span className="field-label">{label}</span>
+      <div className="field h-[50px] animate-pulse" />
+    </div>
+  );
+}
 
 function Fact({
   label,
@@ -64,6 +76,173 @@ function Fact({
 );
 }
 
+/** Card-only words in the card's own language (EN / AR / RU). */
+const CARD_EXTRA: Record<SosCardLang, { title: string; noneKnown: string; none: string; notProvided: string }> = {
+  en: { title: "Medical ID", noneKnown: "None known", none: "None", notProvided: "Not provided" },
+  ru: { title: "Медицинская карта", noneKnown: "Нет известных", none: "Нет", notProvided: "Не указано" },
+  ar: { title: "الهوية الطبية", noneKnown: "لا يوجد", none: "لا يوجد", notProvided: "غير مُدخل" },
+};
+
+/**
+ * "None known" / "None" in the card language; real values stay as typed. An empty
+ * field reads "Not provided": a blank must never look like "no allergies".
+ */
+function cardValue(value: string, lang: SosCardLang): string {
+  const extra = CARD_EXTRA[lang];
+  const v = (value || "").trim().toLowerCase();
+  if (!v) return extra.notProvided;
+  if (v === "none known") return extra.noneKnown;
+  if (v === "none") return extra.none;
+  return value;
+}
+
+const COPY = {
+  en: {
+    removeTitle: (n: string) => `Remove ${n}?`,
+    removeBody: (n: string, child: string) => `${n} will no longer be in ${child}'s trusted circle.`,
+    remove: "Remove",
+    removed: (n: string) => `Removed ${n} from trusted circle`,
+    qrFailed: "Could not generate QR code",
+    downloaded: (f: string) => `Downloaded ${f}`,
+    lockFailed: "Could not generate lock-screen image",
+    copied: "Medical ID text copied to clipboard",
+    copyFailed: "Copy failed — select and copy manually",
+    pdfReady: "Trilingual emergency PDF prepared",
+    fhirReady: "FHIR IPS bundle downloaded",
+    phoneLabels: { doctor: "Doctor phone", parent: "Parent phone", second: "Second contact phone" },
+    badPhone: (label: string) => `${label} is not a valid number`,
+    cardUpdated: "Emergency card updated",
+    enterName: "Please enter a name",
+    family: "Family",
+    personAdded: "Added to trusted circle",
+    cardLanguage: "Card language",
+    cardLanguageHint: "Language a doctor or rescuer will read",
+    langOptions: { en: "International", ar: "Arabic translation", ru: "Russian translation" },
+    fullAccess: "Full access",
+    emergencyOnly: "Emergency card only",
+    editTitle: "Emergency card",
+    bloodType: "Blood type",
+    unknownBlood: "Unknown / not tested",
+    allergies: "Allergies",
+    allergiesPlaceholder: "e.g. Penicillin, peanuts (or None known)",
+    conditions: "Medical conditions",
+    conditionsPlaceholder: "e.g. Asthma, G6PD deficiency, or None",
+    medications: "Regular medications",
+    medicationsPlaceholder: "e.g. Ventolin inhaler 100 mcg as needed",
+    pediatrician: "Pediatrician",
+    pediatricianPlaceholder: "Doctor or clinic name",
+    doctorPhone: "Doctor phone",
+    parent: "Parent / primary contact",
+    parentPlaceholder: "Parent full name",
+    parentPhone: "Parent phone",
+    second: "Second contact",
+    secondPlaceholder: "Dad / relative / nanny",
+    secondPhone: "Second contact phone",
+    insurance: "Insurance provider",
+    insurancePlaceholder: "e.g. Daman / Bupa / AXA",
+    policy: "Policy number",
+    policyPlaceholder: "e.g. POL-987654321",
+    notes: "Special notes / instructions",
+    notesPlaceholder: "Instructions for paramedics, e.g. carries EpiPen in backpack",
+    save: "Save",
+    qrAlt: "Emergency card QR code",
+    qrPreview: "What a phone camera shows",
+    qrBody: "Any phone camera reads it without internet or an app. The QR holds only emergency facts — blood type, allergies, medicines, contacts — no insurance or notes.",
+    lockTitle: "Card without unlocking",
+    lockIntro: "Two ways a rescuer or doctor can see vital facts while your phone is locked.",
+    wallpaper: "1. Lock-screen wallpaper",
+    wallpaperBody: "Save the picture and set it as your lock screen: blood type, allergies and your phone number are visible without unlocking.",
+    downloadPicture: "Download picture",
+    wallpaperNote: "Contains only blood type, allergies, conditions and emergency phone numbers — no passport or insurance details.",
+    medicalId: "2. Your Medical ID",
+    medicalIdBody: "Add these lines to your phone's built-in emergency card so anyone can open it from the lock screen.",
+    iphone: "Health → profile picture → Medical ID → Edit → Medical Notes. Turn on Show When Locked.",
+    android: "Settings → Safety & emergency → Medical information.",
+    copyText: "Copy text",
+    englishNote: "The text is in English so a doctor anywhere can read it.",
+    circleTitle: "Trusted circle",
+    name: "Name",
+    role: "Role",
+    rolePlaceholder: "Dad / nanny / grandma",
+    access: "Access level",
+    setupTitle: "Finish the emergency card",
+    setupBody: "Add blood type, allergies and a parent's phone so a doctor or rescuer has what they need. Takes about a minute.",
+    setupCta: "Fill in the card",
+  },
+  ru: {
+    removeTitle: (n: string) => `Убрать: ${n}?`,
+    removeBody: (n: string, child: string) => `${n} больше не будет в доверенном круге (${child}).`,
+    remove: "Убрать",
+    removed: (n: string) => `${n}: удалён(а) из доверенного круга`,
+    qrFailed: "Не удалось создать QR-код",
+    downloaded: (f: string) => `Скачан ${f}`,
+    lockFailed: "Не удалось создать картинку для экрана блокировки",
+    copied: "Текст Medical ID скопирован",
+    copyFailed: "Не удалось скопировать — выделите текст вручную",
+    pdfReady: "Экстренный PDF на трёх языках готов",
+    fhirReady: "Файл FHIR IPS скачан",
+    phoneLabels: { doctor: "Телефон врача", parent: "Телефон родителя", second: "Телефон второго контакта" },
+    badPhone: (label: string) => `${label}: некорректный номер`,
+    cardUpdated: "Экстренная карта обновлена",
+    enterName: "Введите имя",
+    family: "Семья",
+    personAdded: "Добавлен(а) в доверенный круг",
+    cardLanguage: "Язык карты",
+    cardLanguageHint: "На каком языке её прочтёт врач или спасатель",
+    langOptions: { en: "Международный", ar: "Арабский перевод", ru: "Русский перевод" },
+    fullAccess: "Полный доступ",
+    emergencyOnly: "Только экстренная карта",
+    editTitle: "Экстренная карта",
+    bloodType: "Группа крови",
+    unknownBlood: "Неизвестно / не проверялась",
+    allergies: "Аллергии",
+    allergiesPlaceholder: "Например: пенициллин, арахис (или None known)",
+    conditions: "Заболевания",
+    conditionsPlaceholder: "Например: астма, дефицит G6PD или None",
+    medications: "Постоянные лекарства",
+    medicationsPlaceholder: "Например: ингалятор Вентолин 100 мкг по необходимости",
+    pediatrician: "Педиатр",
+    pediatricianPlaceholder: "Врач или клиника",
+    doctorPhone: "Телефон врача",
+    parent: "Родитель / основной контакт",
+    parentPlaceholder: "Полное имя родителя",
+    parentPhone: "Телефон родителя",
+    second: "Второй контакт",
+    secondPlaceholder: "Папа / родственник / няня",
+    secondPhone: "Телефон второго контакта",
+    insurance: "Страховая компания",
+    insurancePlaceholder: "Например: Daman / Bupa / AXA",
+    policy: "Номер полиса",
+    policyPlaceholder: "Например: POL-987654321",
+    notes: "Особые указания",
+    notesPlaceholder: "Для врачей скорой, например: EpiPen в рюкзаке",
+    save: "Сохранить",
+    qrAlt: "QR-код экстренной карты",
+    qrPreview: "Что покажет камера телефона",
+    qrBody: "Его прочтёт камера любого телефона — без интернета и приложений. В QR только экстренные данные: группа крови, аллергии, лекарства, контакты. Без страховки и заметок.",
+    lockTitle: "Карта без разблокировки",
+    lockIntro: "Два способа показать важное спасателю или врачу, пока телефон заблокирован.",
+    wallpaper: "1. Обои экрана блокировки",
+    wallpaperBody: "Сохраните картинку и поставьте её на экран блокировки: группа крови, аллергии и ваш телефон будут видны без разблокировки.",
+    downloadPicture: "Скачать картинку",
+    wallpaperNote: "Только группа крови, аллергии, заболевания и экстренные номера — без паспорта и страховки.",
+    medicalId: "2. Ваш Medical ID",
+    medicalIdBody: "Добавьте эти строки во встроенную экстренную карту телефона — её можно открыть с экрана блокировки.",
+    iphone: "Здоровье → фото профиля → Медкарта → Править → Медицинские заметки. Включите «Показ на заблокированном экране».",
+    android: "Настройки → Безопасность и экстренные случаи → Медицинские данные.",
+    copyText: "Скопировать текст",
+    englishNote: "Текст на английском, чтобы его понял врач в любой стране.",
+    circleTitle: "Доверенный круг",
+    name: "Имя",
+    role: "Роль",
+    rolePlaceholder: "Папа / няня / бабушка",
+    access: "Уровень доступа",
+    setupTitle: "Заполните экстренную карту",
+    setupBody: "Укажите группу крови, аллергии и телефон родителя — всё, что нужно врачу или спасателю. Это займёт около минуты.",
+    setupCta: "Заполнить карту",
+  },
+};
+
 export function SosScreen() {
   const {
     store,
@@ -74,24 +253,30 @@ export function SosScreen() {
   } = useKidId();
   const { showToast, showConfirm } = useToast();
   const t = UI_COPY[store.lang].sos;
+  const c = COPY[store.lang];
   const profile = store.profile!;
   const card = store.emergencyCard;
 
   const [cardLang, setCardLang] = useState<SosCardLang>("en");
+
+  // Fetch the phone field in the background so the edit sheet opens instantly.
+  useEffect(() => {
+    void loadPhoneInput();
+  }, []);
   const labels = SOS_CARD_LABELS[cardLang];
   const countryMeta =
     COUNTRIES.find((c) => c.code === profile.currentCountry) || COUNTRIES[0];
 
   const handleRemovePerson = async (id: string, name: string) => {
     const confirmed = await showConfirm({
-      title: `Remove ${name}?`,
-      description: `Are you sure you want to remove ${name} from ${profile.name}'s trusted circle?`,
-      confirmLabel: "Remove",
+      title: c.removeTitle(name),
+      description: c.removeBody(name, profile.name),
+      confirmLabel: c.remove,
       destructive: true,
     });
     if (confirmed) {
       removeTrustedPerson(id);
-      showToast(`Removed ${name} from trusted circle`, "info");
+      showToast(c.removed(name), "info");
     }
   };
 
@@ -115,25 +300,34 @@ export function SosScreen() {
     setEditOpen(true);
   };
 
+  // Plain text so any camera shows it offline; English so any doctor can read it.
+  const emergencyText = [
+    "KID.ID · EMERGENCY MEDICAL CARD",
+    profile.fullName || profile.name,
+    profile.dob ? `Born ${formatDisplayDate(profile.dob, "en")} (${formatAge(profile.dob, "en")})` : "",
+    `BLOOD: ${card.bloodType && card.bloodType !== "Unknown" ? card.bloodType : "Unknown"}`,
+    `ALLERGIES: ${card.allergies?.trim() || "Not provided"}`,
+    `CONDITIONS: ${card.conditions?.trim() || "Not provided"}`,
+    card.medications?.trim() ? `MEDICATIONS: ${card.medications.trim()}` : "",
+    card.parentPhone ? `CALL PARENT: ${card.parent || "Parent"} ${card.parentPhone}` : "",
+    card.secondContactPhone ? `SECOND CONTACT: ${card.secondContact || "Contact"} ${card.secondContactPhone}` : "",
+    card.pediatrician || card.doctorPhone
+      ? `DOCTOR: ${[card.pediatrician, card.doctorPhone].filter(Boolean).join(" ")}`
+      : "",
+    countryMeta.emergencyButtons.length
+      ? `${countryMeta.short} EMERGENCY: ${countryMeta.emergencyButtons
+          .map((b) => `${b.kind === "emergency" ? "Emergency" : b.kind[0].toUpperCase() + b.kind.slice(1)} ${b.number}`)
+          .join(" · ")}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
   const handleOpenQr = async () => {
-    const payload = [
-      `KID.ID EMERGENCY CARD`,
-      `Name: ${profile.fullName || profile.name}`,
-      `DOB: ${profile.dob}`,
-      `Blood: ${card.bloodType || "—"}`,
-      `Allergies: ${card.allergies || "None known"}`,
-      `Conditions: ${card.conditions || "None"}`,
-      card.medications ? `Medications: ${card.medications}` : "",
-      `Parent: ${card.parent} (${card.parentPhone})`,
-      card.secondContact
-        ? `Second contact: ${card.secondContact} (${card.secondContactPhone})`
-        : "",
-      `Doctor: ${card.pediatrician} (${card.doctorPhone})`,
-    ]
-      .filter(Boolean)
-      .join("\n");
+    const payload = emergencyText;
 
     try {
+      const { default: QRCode } = await import("qrcode");
       const url = await QRCode.toDataURL(payload, {
         width: 320,
         margin: 2,
@@ -143,7 +337,7 @@ export function SosScreen() {
       setQrOpen(true);
       logActivity(`Emergency card shown as QR · ${cardLang.toUpperCase()}`);
     } catch {
-      showToast("Could not generate QR code", "error");
+      showToast(c.qrFailed, "error");
     }
   };
 
@@ -152,17 +346,17 @@ export function SosScreen() {
       const blob = await generateLockscreenPng(store);
       downloadFile(`KIDID_lockscreen_${profile.name}.png`, blob, "image/png");
       logActivity("Lock-screen card / Medical ID text made");
-      showToast(`Downloaded KIDID_lockscreen_${profile.name}.png`, "success");
+      showToast(c.downloaded(`KIDID_lockscreen_${profile.name}.png`), "success");
     } catch {
-      showToast("Could not generate lock-screen image", "error");
+      showToast(c.lockFailed, "error");
     }
   };
 
   const medicalIdText = [
-    `My child ${profile.name} (born ${profile.dob}) may be with me.`,
+    `My child ${profile.name} (born ${profile.dob ? formatDisplayDate(profile.dob, "en") : "—"}) may be with me.`,
     `Blood type: ${card.bloodType || "—"}`,
-    `Allergies: ${card.allergies || "None known"}`,
-    `Medical conditions: ${card.conditions || "None"}`,
+    `Allergies: ${card.allergies || "Not provided"}`,
+    `Medical conditions: ${card.conditions || "Not provided"}`,
     card.medications ? `Regular medications: ${card.medications}` : "",
     card.parentPhone
       ? `Call ${card.parent || "Parent"}: ${card.parentPhone}`
@@ -177,9 +371,9 @@ export function SosScreen() {
   const handleCopyMedicalId = async () => {
     try {
       await navigator.clipboard.writeText(medicalIdText);
-      showToast("Medical ID text copied to clipboard", "success");
+      showToast(c.copied, "success");
     } catch {
-      showToast("Copy failed — select and copy manually", "warning");
+      showToast(c.copyFailed, "warning");
     }
   };
 
@@ -201,7 +395,7 @@ export function SosScreen() {
 
   const handlePdfTrilingual = () => {
     logActivity("Emergency card PDF created");
-    showToast("Trilingual emergency PDF prepared", "success");
+    showToast(c.pdfReady, "success");
     setTimeout(() => window.print(), 250);
   };
 
@@ -213,43 +407,44 @@ export function SosScreen() {
       "application/fhir+json"
     );
     logActivity("FHIR summary exported");
-    showToast("FHIR IPS bundle downloaded", "success");
+    showToast(c.fhirReady, "success");
   };
 
-  const handleSaveEdit = (e: React.FormEvent) => {
+  const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const { isPhoneValueValid } = await loadPhoneInput();
     const badPhone = (
       [
-        ["Doctor phone", editForm.doctorPhone],
-        ["Parent phone", editForm.parentPhone],
-        ["Second contact phone", editForm.secondContactPhone],
+        [c.phoneLabels.doctor, editForm.doctorPhone],
+        [c.phoneLabels.parent, editForm.parentPhone],
+        [c.phoneLabels.second, editForm.secondContactPhone],
       ] as const
     ).find(([, v]) => !isPhoneValueValid(v));
     if (badPhone) {
-      showToast(`${badPhone[0]} is not a valid number`, "warning");
+      showToast(c.badPhone(badPhone[0]), "warning");
       return;
     }
     updateEmergencyCard(editForm);
     setEditOpen(false);
-    showToast("Emergency card updated", "success");
+    showToast(c.cardUpdated, "success");
   };
 
   const handleAddPerson = (e: React.FormEvent) => {
     e.preventDefault();
     if (!personName.trim()) {
-      showToast("Please enter a name", "warning");
+      showToast(c.enterName, "warning");
       return;
     }
     addTrustedPerson({
       name: personName.trim(),
-      role: personRole.trim() || "Family",
+      role: personRole.trim() || c.family,
       access: personAccess,
     });
     setPersonName("");
     setPersonRole("");
     setPersonAccess("emergency");
     setCircleOpen(false);
-    showToast("Added to trusted circle", "success");
+    showToast(c.personAdded, "success");
   };
 
   const cardLocale = cardLang === "ru" ? "ru" : "en";
@@ -280,9 +475,9 @@ export function SosScreen() {
         <div className="flex min-w-0 items-center gap-2.5">
           <Languages className="h-5 w-5 shrink-0 text-[var(--ink-subtle)]" />
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-[var(--ink-primary)]">Card Language</p>
+            <p className="text-sm font-semibold text-[var(--ink-primary)]">{c.cardLanguage}</p>
             <p className="text-[12px] text-[var(--ink-muted)] truncate">
-              Select language for emergency translation
+              {c.cardLanguageHint}
             </p>
           </div>
         </div>
@@ -291,13 +486,35 @@ export function SosScreen() {
             value={cardLang}
             onChange={(val) => setCardLang(val as SosCardLang)}
             options={[
-              { value: "en", label: "English (EN)", subtext: "International" },
-              { value: "ar", label: "العربية (AR)", subtext: "Arabic translation" },
-              { value: "ru", label: "Русский (RU)", subtext: "Russian translation" },
+              { value: "en", label: "English (EN)", subtext: c.langOptions.en },
+              { value: "ar", label: "العربية (AR)", subtext: c.langOptions.ar },
+              { value: "ru", label: "Русский (RU)", subtext: c.langOptions.ru },
             ]}
           />
         </div>
       </div>
+
+      {!isEmergencyCardStarted(card) && (
+        <div className="no-print flex items-start gap-3.5 rounded-[var(--radius-xl)] bg-[var(--coral-50)] p-4 ring-1 ring-inset ring-[var(--coral-100)]">
+          <span className="icon-tile icon-tile-coral">
+            <Edit3 className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1 space-y-3">
+            <div>
+              <p className="text-[15px] font-semibold text-[var(--ink-primary)]">{c.setupTitle}</p>
+              <p className="mt-1 text-[13px] leading-relaxed text-[var(--ink-muted)]">{c.setupBody}</p>
+            </div>
+            <button
+              type="button"
+              onClick={openEditModal}
+              className="btn-coral inline-flex items-center gap-1.5 rounded-xl h-10 px-4 text-[13px] cursor-pointer"
+            >
+              <Edit3 className="h-4 w-4" />
+              <span>{c.setupCta}</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Emergency medical ID card */}
       <div data-guide="sos.card" dir={labels.dir} className="card overflow-hidden shadow-[var(--shadow-raised)]">
@@ -306,7 +523,7 @@ export function SosScreen() {
           <div className="relative flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-white/90">
               <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
-              Medical ID
+              {CARD_EXTRA[cardLang].title}
             </span>
             <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider">
               {cardLang}
@@ -335,13 +552,13 @@ export function SosScreen() {
             <div className="rounded-xl bg-[var(--bg-muted)] ring-1 ring-inset ring-[var(--border-hairline)] px-3 py-2 min-w-0">
               <p className="eyebrow">{labels.allergies}</p>
               <p className="text-sm font-semibold text-[var(--ink-primary)] truncate">
-                {card.allergies || "None known"}
+                {cardValue(card.allergies, cardLang)}
               </p>
             </div>
             <div className="rounded-xl bg-[var(--bg-muted)] ring-1 ring-inset ring-[var(--border-hairline)] px-3 py-2 min-w-0">
               <p className="eyebrow">{labels.conditions}</p>
               <p className="text-sm font-semibold text-[var(--ink-primary)] truncate">
-                {card.conditions || "None"}
+                {cardValue(card.conditions, cardLang)}
               </p>
             </div>
           </div>
@@ -368,7 +585,7 @@ export function SosScreen() {
         {/* Emergency services */}
         <div data-guide="sos.services" className="p-4 bg-[var(--bg-muted)] border-t border-[var(--border-hairline)]">
           <p className="eyebrow mb-2.5">
-            {labels.emergencyServices} · {countryMeta.short}
+            {labels.emergencyServices} · {getCountryShortName(countryMeta.code, cardLocale)}
           </p>
           <div
             className="grid gap-2"
@@ -487,7 +704,7 @@ export function SosScreen() {
                   <p className="truncate text-[12px] text-[var(--ink-muted)]">
                     {p.role} ·{" "}
                     <span className={p.access === "full" ? "font-semibold text-[var(--teal-700)]" : ""}>
-                      {p.access === "full" ? "Full access" : "Emergency card only"}
+                      {p.access === "full" ? c.fullAccess : c.emergencyOnly}
                     </span>
                   </p>
                 </div>
@@ -509,11 +726,11 @@ export function SosScreen() {
       <BottomSheet
         open={editOpen}
         onClose={() => setEditOpen(false)}
-        title="Emergency card"
+        title={c.editTitle}
       >
         <form onSubmit={handleSaveEdit} className="space-y-4">
           <CustomSelect
-            label="Blood type"
+            label={c.bloodType}
             value={editForm.bloodType || "Unknown"}
             onChange={(val) =>
               setEditForm((prev) => ({ ...prev, bloodType: val }))
@@ -527,166 +744,154 @@ export function SosScreen() {
               { value: "AB (IV) Rh-", label: "AB (IV) Rh-" },
               { value: "O (I) Rh+", label: "O (I) Rh+" },
               { value: "O (I) Rh-", label: "O (I) Rh-" },
-              { value: "Unknown", label: "Unknown / Not tested" },
+              { value: "Unknown", label: c.unknownBlood },
             ]}
           />
 
           <div>
-            <label className="field-label">
-              Allergies
-            </label>
+            <label className="field-label">{c.allergies}</label>
             <input
               type="text"
               value={editForm.allergies}
               onChange={(e) =>
                 setEditForm((prev) => ({ ...prev, allergies: e.target.value }))
               }
-              placeholder="e.g. Penicillin, Peanuts (or None known)"
+              placeholder={c.allergiesPlaceholder}
               className="field"
             />
           </div>
 
           <div>
-            <label className="field-label">
-              Medical Conditions
-            </label>
+            <label className="field-label">{c.conditions}</label>
             <input
               type="text"
               value={editForm.conditions}
               onChange={(e) =>
                 setEditForm((prev) => ({ ...prev, conditions: e.target.value }))
               }
-              placeholder="e.g. Asthma, G6PD deficiency, or None"
+              placeholder={c.conditionsPlaceholder}
               className="field"
             />
           </div>
 
           <div>
-            <label className="field-label">
-              Regular Medications
-            </label>
+            <label className="field-label">{c.medications}</label>
             <input
               type="text"
               value={editForm.medications}
               onChange={(e) =>
                 setEditForm((prev) => ({ ...prev, medications: e.target.value }))
               }
-              placeholder="e.g. Ventolin inhaler 100mcg as needed"
+              placeholder={c.medicationsPlaceholder}
               className="field"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-4">
             <div>
-              <label className="field-label">
-                Pediatrician
-              </label>
+              <label className="field-label">{c.pediatrician}</label>
               <input
                 type="text"
                 value={editForm.pediatrician}
                 onChange={(e) =>
                   setEditForm((prev) => ({ ...prev, pediatrician: e.target.value }))
                 }
-                placeholder="Doctor or Clinic Name"
+                placeholder={c.pediatricianPlaceholder}
                 className="field"
               />
             </div>
+            <Suspense fallback={<PhoneFieldFallback label={c.doctorPhone} />}>
             <PhoneInput
-              label="Doctor Phone"
+              label={c.doctorPhone}
               value={editForm.doctorPhone}
               onChange={(v) => setEditForm((prev) => ({ ...prev, doctorPhone: v }))}
               defaultCountry={profile.currentCountry}
             />
+            </Suspense>
           </div>
 
           <div className="grid grid-cols-1 gap-4">
             <div>
-              <label className="field-label">
-                Parent / Primary Contact
-              </label>
+              <label className="field-label">{c.parent}</label>
               <input
                 type="text"
                 value={editForm.parent}
                 onChange={(e) =>
                   setEditForm((prev) => ({ ...prev, parent: e.target.value }))
                 }
-                placeholder="Parent full name"
+                placeholder={c.parentPlaceholder}
                 className="field"
               />
             </div>
+            <Suspense fallback={<PhoneFieldFallback label={c.parentPhone} />}>
             <PhoneInput
-              label="Parent Phone"
+              label={c.parentPhone}
               value={editForm.parentPhone}
               onChange={(v) => setEditForm((prev) => ({ ...prev, parentPhone: v }))}
               defaultCountry={profile.currentCountry}
             />
+            </Suspense>
           </div>
 
           <div className="grid grid-cols-1 gap-4">
             <div>
-              <label className="field-label">
-                Second Contact
-              </label>
+              <label className="field-label">{c.second}</label>
               <input
                 type="text"
                 value={editForm.secondContact}
                 onChange={(e) =>
                   setEditForm((prev) => ({ ...prev, secondContact: e.target.value }))
                 }
-                placeholder="Dad / Relative / Nanny"
+                placeholder={c.secondPlaceholder}
                 className="field"
               />
             </div>
+            <Suspense fallback={<PhoneFieldFallback label={c.secondPhone} />}>
             <PhoneInput
-              label="Second Contact Phone"
+              label={c.secondPhone}
               value={editForm.secondContactPhone}
               onChange={(v) => setEditForm((prev) => ({ ...prev, secondContactPhone: v }))}
               defaultCountry={profile.currentCountry}
             />
+            </Suspense>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="field-label">
-                Insurance Provider
-              </label>
+              <label className="field-label">{c.insurance}</label>
               <input
                 type="text"
                 value={editForm.insurance}
                 onChange={(e) =>
                   setEditForm((prev) => ({ ...prev, insurance: e.target.value }))
                 }
-                placeholder="e.g. Daman / Bupa / AXA"
+                placeholder={c.insurancePlaceholder}
                 className="field"
               />
             </div>
             <div>
-              <label className="field-label">
-                Policy Number
-              </label>
+              <label className="field-label">{c.policy}</label>
               <input
                 type="text"
                 value={editForm.policyNumber}
                 onChange={(e) =>
                   setEditForm((prev) => ({ ...prev, policyNumber: e.target.value }))
                 }
-                placeholder="e.g. POL-987654321"
+                placeholder={c.policyPlaceholder}
                 className="field tabular"
               />
             </div>
           </div>
 
           <div>
-            <label className="field-label">
-              Special Notes / Instructions
-            </label>
+            <label className="field-label">{c.notes}</label>
             <textarea
               rows={2}
               value={editForm.notes}
               onChange={(e) =>
                 setEditForm((prev) => ({ ...prev, notes: e.target.value }))
               }
-              placeholder="Instructions for paramedics, e.g. carries EpiPen in backpack"
+              placeholder={c.notesPlaceholder}
               className="field"
             />
           </div>
@@ -695,7 +900,7 @@ export function SosScreen() {
             type="submit"
             className="w-full btn-primary rounded-2xl h-[52px] text-[15px] cursor-pointer"
           >
-            Save
+            {c.save}
           </button>
         </form>
       </BottomSheet>
@@ -704,23 +909,27 @@ export function SosScreen() {
       <BottomSheet
         open={qrOpen}
         onClose={() => setQrOpen(false)}
-        title="Emergency card"
+        title={c.editTitle}
       >
         <div className="flex flex-col items-center text-center space-y-4">
           {qrDataUrl && (
             <div className="rounded-[28px] bg-white p-4 ring-1 ring-[var(--border-hairline)] shadow-[var(--shadow-raised)]">
               <img
                 src={qrDataUrl}
-                alt="Emergency Card QR Code"
+                alt={c.qrAlt}
                 className="h-60 w-60 max-w-[70vw] max-h-[70vw]"
               />
             </div>
           )}
           <p className="text-[13px] leading-relaxed text-[var(--ink-muted)] max-w-xs">
-            Any phone camera reads it without internet or an app. The QR holds
-            only emergency facts — blood type, allergies, medicines, contacts —
-            no insurance or notes.
+            {c.qrBody}
           </p>
+          <div className="w-full text-left">
+            <p className="eyebrow mb-2">{c.qrPreview}</p>
+            <pre className="whitespace-pre-wrap rounded-xl bg-[var(--bg-muted)] p-3.5 font-mono text-[12px] leading-relaxed text-[var(--ink-primary)] ring-1 ring-inset ring-[var(--border-hairline)]">
+              {emergencyText}
+            </pre>
+          </div>
         </div>
       </BottomSheet>
 
@@ -728,21 +937,19 @@ export function SosScreen() {
       <BottomSheet
         open={lockOpen}
         onClose={() => setLockOpen(false)}
-        title="Card without unlocking"
+        title={c.lockTitle}
       >
         <div className="space-y-5">
           <p className="text-[13px] leading-relaxed text-[var(--ink-muted)]">
-            Two ways a rescuer or doctor can see vital facts if your phone is
-            locked.
+            {c.lockIntro}
           </p>
 
           <div className="rounded-2xl bg-[var(--bg-muted)] p-4 ring-1 ring-inset ring-[var(--border-hairline)] space-y-3">
             <h4 className="text-[15px] font-semibold text-[var(--ink-primary)]">
-              1. Lock-screen wallpaper
+              {c.wallpaper}
             </h4>
             <p className="text-[13px] leading-relaxed text-[var(--ink-muted)]">
-              Save the picture and set it as your lock screen: blood type,
-              allergies and your phone number will be visible without unlocking.
+              {c.wallpaperBody}
             </p>
             <button
               type="button"
@@ -750,30 +957,26 @@ export function SosScreen() {
               className="w-full btn-deep inline-flex items-center justify-center gap-2 rounded-xl h-12 text-sm cursor-pointer"
             >
               <Download className="h-4 w-4" />
-              <span>Download picture</span>
+              <span>{c.downloadPicture}</span>
             </button>
             <p className="text-[12px] text-[var(--ink-subtle)]">
-              Contains only blood type, allergies, conditions and emergency
-              phone numbers — no passport or insurance details.
+              {c.wallpaperNote}
             </p>
           </div>
 
           <div className="rounded-2xl bg-[var(--bg-muted)] p-4 ring-1 ring-inset ring-[var(--border-hairline)] space-y-3">
             <h4 className="text-[15px] font-semibold text-[var(--ink-primary)]">
-              2. Your Medical ID
+              {c.medicalId}
             </h4>
             <p className="text-[13px] leading-relaxed text-[var(--ink-muted)]">
-              Add these lines to your phone&apos;s built-in emergency card so
-              anyone can open it from the lock screen.
+              {c.medicalIdBody}
             </p>
             <div className="text-[13px] leading-relaxed text-[var(--ink-muted)] space-y-1.5">
               <p>
-                <strong>iPhone:</strong> Health → profile picture → Medical ID →
-                Edit → Medical Notes. Turn on Show When Locked.
+                <strong>iPhone:</strong> {c.iphone}
               </p>
               <p>
-                <strong>Android:</strong> Settings → Safety &amp; emergency →
-                Medical information.
+                <strong>Android:</strong> {c.android}
               </p>
             </div>
             <pre className="whitespace-pre-wrap rounded-xl bg-white p-3.5 font-mono text-[12px] leading-relaxed text-[var(--ink-primary)] ring-1 ring-inset ring-[var(--border-hairline)]">
@@ -785,10 +988,10 @@ export function SosScreen() {
               className="w-full btn-tonal inline-flex items-center justify-center gap-2 rounded-xl h-12 text-sm cursor-pointer"
             >
               <Copy className="h-4 w-4" />
-              <span>Copy text</span>
+              <span>{c.copyText}</span>
             </button>
             <p className="text-[12px] text-[var(--ink-subtle)]">
-              The text is in English so a doctor anywhere can read it.
+              {c.englishNote}
             </p>
           </div>
         </div>
@@ -798,51 +1001,45 @@ export function SosScreen() {
       <BottomSheet
         open={circleOpen}
         onClose={() => setCircleOpen(false)}
-        title="Trusted circle"
+        title={c.circleTitle}
       >
         <form onSubmit={handleAddPerson} className="space-y-4">
           <div>
-            <label className="field-label">
-              Name
-            </label>
+            <label className="field-label">{c.name}</label>
             <input
               type="text"
               value={personName}
               onChange={(e) => setPersonName(e.target.value)}
-              placeholder="Name"
+              placeholder={c.name}
               className="field"
             />
           </div>
           <div>
-            <label className="field-label">
-              Role
-            </label>
+            <label className="field-label">{c.role}</label>
             <input
               type="text"
               value={personRole}
               onChange={(e) => setPersonRole(e.target.value)}
-              placeholder="Dad / nanny / grandma"
+              placeholder={c.rolePlaceholder}
               className="field"
             />
           </div>
           <div>
-            <label className="field-label">
-              Access level
-            </label>
+            <label className="field-label">{c.access}</label>
             <div className="segmented">
               <button
                 type="button"
                 onClick={() => setPersonAccess("emergency")}
                 data-active={personAccess === "emergency"}
               >
-                Emergency card only
+                {c.emergencyOnly}
               </button>
               <button
                 type="button"
                 onClick={() => setPersonAccess("full")}
                 data-active={personAccess === "full"}
               >
-                Full access
+                {c.fullAccess}
               </button>
             </div>
           </div>
@@ -850,7 +1047,7 @@ export function SosScreen() {
             type="submit"
             className="w-full btn-primary rounded-2xl h-[52px] text-[15px] cursor-pointer"
           >
-            Save
+            {c.save}
           </button>
         </form>
       </BottomSheet>

@@ -19,6 +19,8 @@ import {
   setMonth,
   setYear,
 } from "date-fns";
+import { ru } from "date-fns/locale";
+import { useAppLang } from "@/context/KidIdContext";
 
 interface DatePickerProps {
   value: string; // YYYY-MM-DD
@@ -29,19 +31,35 @@ interface DatePickerProps {
   label?: string;
 }
 
-const MONTH_NAMES = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December"
-];
+const COPY = {
+  en: {
+    months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+    days: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
+    today: "Today",
+    clear: "Clear",
+    clearDate: "Clear date",
+    placeholder: "YYYY-MM-DD",
+  },
+  ru: {
+    months: ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"],
+    days: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
+    today: "Сегодня",
+    clear: "Очистить",
+    clearDate: "Очистить дату",
+    placeholder: "ГГГГ-ММ-ДД",
+  },
+};
 
 export function DatePicker({
   value,
   onChange,
-  placeholder = "YYYY-MM-DD",
+  placeholder,
   className = "",
   disabled = false,
   label,
 }: DatePickerProps) {
+  const lang = useAppLang();
+  const copy = COPY[lang];
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLDivElement>(null);
 
@@ -128,10 +146,10 @@ export function DatePicker({
           <CalendarIcon className="h-[18px] w-[18px] text-[var(--teal-600)] shrink-0" />
           {selectedDate ? (
             <span className="font-medium text-[var(--ink-primary)] tabular truncate">
-              {format(selectedDate, "d MMM yyyy")}
+              {lang === "ru" ? format(selectedDate, "d MMM yyyy", { locale: ru }) : format(selectedDate, "d MMM yyyy")}
             </span>
           ) : (
-            <span className="text-[var(--ink-faint)]">{placeholder}</span>
+            <span className="text-[var(--ink-faint)]">{placeholder ?? copy.placeholder}</span>
           )}
         </div>
 
@@ -143,7 +161,7 @@ export function DatePicker({
               handleClear();
             }}
             className="-mr-1 h-7 w-7 inline-flex items-center justify-center text-[var(--ink-subtle)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] rounded-full"
-            aria-label="Clear date"
+            aria-label={copy.clearDate}
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -179,7 +197,7 @@ export function DatePicker({
                 }
                 className="bg-transparent font-semibold text-sm text-[var(--ink-primary)] cursor-pointer focus:outline-none rounded-lg px-1.5 py-1 hover:bg-[var(--bg-subtle)]"
               >
-                {MONTH_NAMES.map((name, idx) => (
+                {copy.months.map((name, idx) => (
                   <option key={name} value={idx}>
                     {name}
                   </option>
@@ -211,14 +229,10 @@ export function DatePicker({
           </div>
 
           {/* Weekday Labels */}
-          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)] mb-1.5">
-            <span>Mo</span>
-            <span>Tu</span>
-            <span>We</span>
-            <span>Th</span>
-            <span>Fr</span>
-            <span>Sa</span>
-            <span>Su</span>
+          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-subtle)] mb-1.5">
+            {copy.days.map((d) => (
+              <span key={d}>{d}</span>
+            ))}
           </div>
 
           {/* Calendar Days */}
@@ -256,14 +270,14 @@ export function DatePicker({
               onClick={handleToday}
               className="h-9 px-3 rounded-full text-[13px] font-semibold text-[var(--teal-700)] hover:bg-[var(--teal-50)]"
             >
-              Today
+              {copy.today}
             </button>
             <button
               type="button"
               onClick={handleClear}
               className="h-9 px-3 rounded-full text-[13px] font-medium text-[var(--ink-subtle)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
             >
-              Clear
+              {copy.clear}
             </button>
           </div>
         </div>

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Onest, Source_Serif_4, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/ToastAndConfirm";
+import { ServiceWorker } from "@/components/ui/ServiceWorker";
 
 const onest = Onest({
   variable: "--font-onest",
@@ -26,6 +27,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://kidid-prototype.web.app"),
   title: "KID.ID — Pediatric Health & Document Wallet",
   description:
     "Your child's health, vaccinations, emergency card, medicines, and documents — in one local-first, encrypted place readable by a doctor in any country.",
@@ -36,6 +38,20 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   formatDetection: { telephone: false },
+  openGraph: {
+    type: "website",
+    siteName: "KID.ID",
+    title: "KID.ID — Your child's health, readable in any country",
+    description:
+      "Vaccinations, multilingual emergency card, local medicine equivalents and documents. Private and encrypted on your device.",
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "KID.ID — Your child's health, readable in any country",
+    description:
+      "Vaccinations, multilingual emergency card, local medicine equivalents and documents. Private and encrypted on your device.",
+  },
 };
 
 export const viewport: Viewport = {
@@ -53,6 +69,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-[var(--bg-paper)] text-[var(--ink-body)] selection:bg-[var(--teal-100)] selection:text-[var(--ink-primary)]">
         <ToastProvider>{children}</ToastProvider>
+        <ServiceWorker />
       </body>
     </html>
   );

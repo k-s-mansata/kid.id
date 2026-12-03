@@ -23,6 +23,8 @@ import {
   getAgeMonths,
   normalizeVaccineKey,
   parseCertificateText,
+  translateAgeLabel,
+  translateDose,
   translateVaccineName,
 } from "@/lib/data";
 import { UI_COPY } from "@/lib/i18n";
@@ -33,6 +35,103 @@ import { DatePicker } from "@/components/ui/DatePicker";
 import { getCountryShortName } from "@/lib/countries";
 import { useToast } from "@/components/ui/ToastAndConfirm";
 import { DateChip, ScreenHeader } from "@/components/ui/Screen";
+
+const COPY = {
+  en: {
+    updated: "Vaccination record updated",
+    added: "Vaccination record added",
+    deleteTitle: (v: string) => `Delete ${v}?`,
+    deleteBody: (d: string) => `Delete this ${d} dose record? This can't be undone.`,
+    delete: "Delete",
+    deleted: "Vaccination record deleted",
+    notRecognised: "No vaccines recognised. Try e.g. 'Pentaxim 12.05.2025' or 'MMR 2025-09-18'",
+    selectOne: "Select at least one record to add",
+    importedClinic: "Imported certificate",
+    addedN: (n: number) => `Added ${n} vaccination ${n === 1 ? "record" : "records"}`,
+    filled: (n: number, c: string) => `Filled ${n} doses from the ${c} schedule`,
+    allListed: (c: string) => `All ${c} schedule doses are already listed`,
+    pdfReady: "Vaccination card PDF prepared",
+    choosePlaceholder: "Choose national schedule...",
+    importTitle: "Import certificate",
+    importSubtitle: "Paste certificate text or vaccine codes",
+    twoWays: "Two ways",
+    pasteA: "Paste text from a paper or clinic certificate (e.g.,",
+    pasteB: ") or enter vaccine names and dates line by line.",
+    pastePlaceholder: "Paste certificate text or code…",
+    recognise: "Recognise",
+    local: "Parsed locally on this device. Nothing is uploaded.",
+    checkList: "Check the list. Tap a row to exclude it.",
+    back: "Back",
+    addN: (n: number) => `Add ${n} ${n === 1 ? "record" : "records"}`,
+    edit: "Edit vaccination",
+    add: "Add vaccination",
+    vaccine: "Vaccine",
+    dose: "Dose",
+    date: "Date",
+    dateHint: "Year-month-day, e.g. 2024-09-14",
+    status: "Status",
+    statuses: { done: "Done", due: "Due", skipped: "Skipped" },
+    clinic: "Clinic",
+    clinicPlaceholder: "Clinic or hospital name",
+    batch: "Batch / lot",
+    optional: "Optional",
+    country: "Country",
+    countryPlaceholder: "Where dose was given",
+    save: "Save",
+    showAllGaps: (n: number) => `Show all ${n} missing doses`,
+    showFewer: "Show fewer",
+    emptyTitle: "No doses recorded yet",
+    emptyBody: "Import the clinic certificate, or add doses one by one. You can also fill planned doses from the national schedule above.",
+  },
+  ru: {
+    updated: "Запись о прививке обновлена",
+    added: "Запись о прививке добавлена",
+    deleteTitle: (v: string) => `Удалить «${v}»?`,
+    deleteBody: (d: string) => `Удалить запись (${d})? Это действие нельзя отменить.`,
+    delete: "Удалить",
+    deleted: "Запись о прививке удалена",
+    notRecognised: "Прививки не распознаны. Например: «Пентаксим 12.05.2025» или «MMR 2025-09-18»",
+    selectOne: "Выберите хотя бы одну запись",
+    importedClinic: "Импорт из сертификата",
+    addedN: (n: number) => `Добавлено записей: ${n}`,
+    filled: (n: number, c: string) => `Добавлено доз из календаря (${c}): ${n}`,
+    allListed: (c: string) => `Все дозы календаря (${c}) уже в списке`,
+    pdfReady: "PDF прививочной карты готов",
+    choosePlaceholder: "Выберите национальный календарь...",
+    importTitle: "Импорт сертификата",
+    importSubtitle: "Вставьте текст сертификата или коды вакцин",
+    twoWays: "Два способа",
+    pasteA: "Вставьте текст с бумажного или клинического сертификата (например,",
+    pasteB: ") или введите названия вакцин и даты построчно.",
+    pastePlaceholder: "Вставьте текст сертификата или код…",
+    recognise: "Распознать",
+    local: "Распознаётся на этом устройстве. Ничего не загружается.",
+    checkList: "Проверьте список. Нажмите на строку, чтобы исключить её.",
+    back: "Назад",
+    addN: (n: number) => `Добавить (${n})`,
+    edit: "Редактировать прививку",
+    add: "Новая прививка",
+    vaccine: "Вакцина",
+    dose: "Доза",
+    date: "Дата",
+    dateHint: "Год-месяц-день, например 2024-09-14",
+    status: "Статус",
+    statuses: { done: "Сделано", due: "Предстоит", skipped: "Пропущено" },
+    clinic: "Клиника",
+    clinicPlaceholder: "Название клиники или больницы",
+    batch: "Серия / партия",
+    optional: "Необязательно",
+    country: "Страна",
+    countryPlaceholder: "Где сделана прививка",
+    save: "Сохранить",
+    showAllGaps: (n: number) => `Показать все пропущенные (${n})`,
+    showFewer: "Свернуть",
+    emptyTitle: "Пока нет ни одной записи",
+    emptyBody: "Импортируйте сертификат из клиники или добавьте прививки по одной. Плановые дозы можно заполнить из национального календаря выше.",
+  },
+};
+
+const GAPS_PREVIEW = 5;
 
 export function HealthScreen() {
   const {
@@ -46,8 +145,11 @@ export function HealthScreen() {
   } = useKidId();
   const { showToast, showConfirm } = useToast();
   const t = UI_COPY[store.lang].health;
+  const c = COPY[store.lang];
+  const lang = store.lang;
   const profile = store.profile!;
 
+  const [showAllGaps, setShowAllGaps] = useState(false);
   const [compareCountry, setCompareCountry] = useState<CountryCode>(
     profile.currentCountry || "AE"
   );
@@ -141,7 +243,7 @@ export function HealthScreen() {
         batch: formBatch.trim(),
         country: formCountry.trim(),
       });
-      showToast("Vaccination record updated", "success");
+      showToast(c.updated, "success");
     } else {
       addVaccine({
         vaccine: formVaccine,
@@ -152,7 +254,7 @@ export function HealthScreen() {
         batch: formBatch.trim(),
         country: formCountry.trim(),
       });
-      showToast("Vaccination record added", "success");
+      showToast(c.added, "success");
     }
     setRecordModalOpen(false);
   };
@@ -160,25 +262,22 @@ export function HealthScreen() {
   const handleDeleteRecord = async () => {
     if (!editingRecord) return;
     const confirmed = await showConfirm({
-      title: `Delete ${editingRecord.vaccine}?`,
-      description: `Are you sure you want to delete this ${editingRecord.dose} dose record? This action cannot be undone.`,
-      confirmLabel: "Delete",
+      title: c.deleteTitle(translateVaccineName(editingRecord.vaccine, lang)),
+      description: c.deleteBody(translateDose(editingRecord.dose, lang)),
+      confirmLabel: c.delete,
       destructive: true,
     });
     if (confirmed) {
       deleteVaccine(editingRecord.id);
       setRecordModalOpen(false);
-      showToast("Vaccination record deleted", "info");
+      showToast(c.deleted, "info");
     }
   };
 
   const handleRecognise = () => {
     const parsed = parseCertificateText(importText);
     if (parsed.length === 0) {
-      showToast(
-        "No vaccines recognised. Try e.g. 'Pentaxim 12.05.2025' or 'MMR 2025-09-18'",
-        "warning"
-      );
+      showToast(c.notRecognised, "warning");
       return;
     }
     setParsedRows(parsed);
@@ -188,7 +287,7 @@ export function HealthScreen() {
   const handleAddImported = () => {
     const toAdd = parsedRows.filter((r) => !r.excluded);
     if (toAdd.length === 0) {
-      showToast("Select at least one record to add", "warning");
+      showToast(c.selectOne, "warning");
       return;
     }
     addVaccinesBatch(
@@ -197,7 +296,7 @@ export function HealthScreen() {
         dose: r.dose,
         date: r.date,
         status: "done",
-        clinic: "Imported certificate",
+        clinic: c.importedClinic,
         batch: "",
         country: "",
       }))
@@ -205,29 +304,29 @@ export function HealthScreen() {
     setImportOpen(false);
     setImportStep(1);
     setImportText("");
-    showToast(`Added ${toAdd.length} vaccination records`, "success");
+    showToast(c.addedN(toAdd.length), "success");
   };
 
   const handleFillSchedule = () => {
     const added = fillFromSchedule(compareCountry);
-    const countryName =
-      COUNTRIES.find((c) => c.code === compareCountry)?.short || compareCountry;
+    const countryName = getCountryShortName(compareCountry, lang);
     if (added > 0) {
-      showToast(`Filled ${added} doses from ${countryName} schedule`, "success");
+      showToast(c.filled(added, countryName), "success");
     } else {
-      showToast(`All ${countryName} schedule doses are already listed`, "info");
+      showToast(c.allListed(countryName), "info");
     }
   };
 
   const handleSharePdf = () => {
     logActivity("Vaccination card PDF created");
-    showToast("Vaccination card PDF prepared", "success");
+    showToast(c.pdfReady, "success");
+    setShowAllGaps(true); // the PDF lists every missing dose
     setTimeout(() => window.print(), 250);
   };
 
   const activeCountryMeta =
     COUNTRIES.find((c) => c.code === compareCountry) || COUNTRIES[0];
-  const activeCountryShort = activeCountryMeta.short;
+  const activeCountryShort = getCountryShortName(activeCountryMeta.code, lang);
   const activeCountryName =
     store.lang === "ru" ? activeCountryMeta.nameRu : activeCountryMeta.name;
 
@@ -285,12 +384,12 @@ export function HealthScreen() {
             { n: doneVaccines.length, label: t.done, dot: "bg-[#5fd3a0]" },
             { n: dueCount, label: t.due, dot: "bg-[#ffc677]" },
             { n: overdueCount, label: t.overdue, dot: "bg-[#ff8a75]" },
-          ].map((c) => (
-            <div key={c.label} className="rounded-2xl bg-white/[0.06] ring-1 ring-inset ring-white/10 px-3 py-2.5">
-              <p className="text-[24px] font-semibold leading-none text-white">{c.n}</p>
+          ].map((st) => (
+            <div key={st.label} className="rounded-2xl bg-white/[0.06] ring-1 ring-inset ring-white/10 px-3 py-2.5">
+              <p className="text-[24px] font-semibold leading-none text-white">{st.n}</p>
               <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-white/65">
-                <span className={`h-1.5 w-1.5 rounded-full ${c.dot}`} />
-                {c.label}
+                <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />
+                {st.label}
               </p>
             </div>
           ))}
@@ -330,13 +429,13 @@ export function HealthScreen() {
           <div className="min-w-0">
             <p className="text-[15px] font-semibold text-[var(--ink-primary)]">{t.compareWith}</p>
             <p className="text-[13px] text-[var(--ink-muted)]">
-              {getCountryShortName(compareCountry)}
+              {getCountryShortName(compareCountry, lang)}
             </p>
           </div>
         </div>
 
         <CountrySelect
-          placeholder="Choose national schedule..."
+          placeholder={c.choosePlaceholder}
           value={compareCountry}
           onChange={(code) => setCompareCountry(code as CountryCode)}
         />
@@ -352,7 +451,7 @@ export function HealthScreen() {
               {t.expectsHeader(activeCountryName)}
             </p>
             <div className="rounded-2xl ring-1 ring-inset ring-[var(--status-warning)]/15 bg-[var(--status-warning-bg)] divide-y divide-[var(--status-warning)]/10 overflow-hidden">
-              {gaps.map((g, i) => (
+              {(showAllGaps ? gaps : gaps.slice(0, GAPS_PREVIEW)).map((g, i) => (
                 <div
                   key={`${g.vaccine}-${g.dose}-${i}`}
                   className="flex items-center justify-between gap-3 px-3.5 py-2.5"
@@ -361,15 +460,24 @@ export function HealthScreen() {
                     <AlertTriangle className="h-4 w-4 text-[var(--status-warning)] shrink-0" />
                     <span className="text-[13px] font-semibold text-[var(--ink-primary)] truncate">
                       {translateVaccineName(g.vaccine, store.lang)}
-                      <span className="ml-1.5 font-normal text-[var(--ink-muted)]">{g.dose}</span>
+                      <span className="ml-1.5 font-normal text-[var(--ink-muted)]">{translateDose(g.dose, lang)}</span>
                     </span>
                   </div>
                   <span className="shrink-0 text-[12px] font-semibold text-[var(--status-warning)]">
-                    {g.ageLabel} · {t.missingLabel}
+                    {translateAgeLabel(g.ageLabel, lang)} · {t.missingLabel}
                   </span>
                 </div>
               ))}
             </div>
+            {gaps.length > GAPS_PREVIEW && (
+              <button
+                type="button"
+                onClick={() => setShowAllGaps((v) => !v)}
+                className="no-print w-full btn-ghost rounded-xl h-10 text-[13px] font-semibold text-[var(--status-warning)] cursor-pointer"
+              >
+                {showAllGaps ? c.showFewer : c.showAllGaps(gaps.length)}
+              </button>
+            )}
           </div>
         )}
 
@@ -412,7 +520,7 @@ export function HealthScreen() {
                         {translateVaccineName(v.vaccine, store.lang)}
                       </p>
                       <p className="text-[13px] text-[var(--ink-muted)]">
-                        {v.dose} · {formatDisplayDate(v.date, store.lang)}
+                        {translateDose(v.dose, lang)} · {formatDisplayDate(v.date, store.lang)}
                       </p>
                     </div>
                   </div>
@@ -432,6 +540,38 @@ export function HealthScreen() {
           {t.recordedDoses}
           <span className="badge badge-success">{doneVaccines.length}</span>
         </h3>
+        {doneVaccines.length === 0 ? (
+          <div className="no-print rounded-[var(--radius-xl)] border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-7 text-center space-y-4">
+            <span className="icon-tile mx-auto h-12 w-12 rounded-2xl">
+              <Syringe className="h-6 w-6" />
+            </span>
+            <div className="space-y-1.5">
+              <p className="text-[15px] font-semibold text-[var(--ink-primary)]">{c.emptyTitle}</p>
+              <p className="mx-auto max-w-xs text-[13px] leading-relaxed text-[var(--ink-muted)]">{c.emptyBody}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setImportStep(1);
+                  setImportOpen(true);
+                }}
+                className="btn-secondary rounded-2xl h-11 text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <FileUp className="h-4 w-4 text-[var(--teal-600)]" />
+                <span>{t.importBtn}</span>
+              </button>
+              <button
+                type="button"
+                onClick={openAddModal}
+                className="btn-primary rounded-2xl h-11 text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="h-4 w-4" />
+                <span>{t.addRecord}</span>
+              </button>
+            </div>
+          </div>
+        ) : (
         <div className="list-group">
           {doneVaccines.map((v) => (
             <button
@@ -448,7 +588,7 @@ export function HealthScreen() {
                   <p className="truncate text-[15px] font-semibold text-[var(--ink-primary)]">
                     {translateVaccineName(v.vaccine, store.lang)}
                     <span className="ml-1.5 text-[13px] font-medium text-[var(--ink-subtle)]">
-                      {v.dose}
+                      {translateDose(v.dose, lang)}
                     </span>
                   </p>
                   <p className="truncate text-[13px] text-[var(--ink-muted)]">
@@ -461,43 +601,46 @@ export function HealthScreen() {
             </button>
           ))}
         </div>
+        )}
       </section>
 
-      <button
-        type="button"
-        onClick={openAddModal}
-        className="no-print w-full btn-primary rounded-2xl h-[52px] text-[15px] inline-flex items-center justify-center gap-2 cursor-pointer"
-      >
-        <Plus className="h-[18px] w-[18px]" />
-        <span>{t.addRecord}</span>
-      </button>
+      {doneVaccines.length > 0 && (
+        <button
+          type="button"
+          onClick={openAddModal}
+          className="no-print w-full btn-primary rounded-2xl h-[52px] text-[15px] inline-flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <Plus className="h-[18px] w-[18px]" />
+          <span>{t.addRecord}</span>
+        </button>
+      )}
 
       {/* Modal 2: Import Certificate */}
       <BottomSheet
         open={importOpen}
         onClose={() => setImportOpen(false)}
-        title="Import certificate"
-        subtitle="Paste certificate text or vaccine codes"
+        title={c.importTitle}
+        subtitle={c.importSubtitle}
       >
         {importStep === 1 ? (
           <div className="space-y-4">
             <div className="rounded-2xl bg-[var(--bg-muted)] p-3.5 border border-[var(--border-hairline)] space-y-1">
               <p className="text-xs font-semibold text-[var(--ink-primary)]">
-                Two ways
+                {c.twoWays}
               </p>
               <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
-                Paste text from a paper or clinic certificate (e.g.,{" "}
+                {c.pasteA}{" "}
                 <span className="font-mono text-[var(--ink-primary)]">
                   Pentaxim 12.05.2025
                 </span>
-                ) or enter vaccine names and dates line by line.
+                {c.pasteB}
               </p>
             </div>
             <textarea
               rows={5}
               value={importText}
               onChange={(e) => setImportText(e.target.value)}
-              placeholder="Paste certificate text or code…"
+              placeholder={c.pastePlaceholder}
               className="field"
             />
             <button
@@ -505,16 +648,16 @@ export function HealthScreen() {
               onClick={handleRecognise}
               className="w-full btn-primary rounded-2xl h-[52px] text-[15px] cursor-pointer"
             >
-              Recognise
+              {c.recognise}
             </button>
             <p className="text-center text-[12px] text-[var(--ink-subtle)]">
-              Parsed locally in your browser. Nothing is uploaded.
+              {c.local}
             </p>
           </div>
         ) : (
           <div className="space-y-4">
             <p className="text-xs font-medium text-[var(--ink-muted)]">
-              Check the list. Tap a row to exclude it.
+              {c.checkList}
             </p>
             <div className="space-y-2">
               {parsedRows.map((row) => (
@@ -560,14 +703,14 @@ export function HealthScreen() {
                 onClick={() => setImportStep(1)}
                 className="flex-1 btn-secondary rounded-2xl h-[52px] text-[15px] cursor-pointer"
               >
-                Back
+                {c.back}
               </button>
               <button
                 type="button"
                 onClick={handleAddImported}
                 className="flex-[2] btn-primary rounded-2xl h-[52px] text-[15px] cursor-pointer"
               >
-                Add {parsedRows.filter((r) => !r.excluded).length} records
+                {c.addN(parsedRows.filter((r) => !r.excluded).length)}
               </button>
             </div>
           </div>
@@ -578,13 +721,11 @@ export function HealthScreen() {
       <BottomSheet
         open={recordModalOpen}
         onClose={() => setRecordModalOpen(false)}
-        title={editingRecord ? "Edit" : "Vaccinations"}
+        title={editingRecord ? c.edit : c.add}
       >
         <form onSubmit={handleSaveRecord} className="space-y-5">
           <div>
-            <label className="field-label">
-              Vaccinations
-            </label>
+            <label className="field-label">{c.vaccine}</label>
             <div className="flex flex-wrap gap-2">
               {VACCINE_OPTIONS.map((v) => (
                 <button
@@ -594,7 +735,7 @@ export function HealthScreen() {
                   data-active={formVaccine === v}
                   className="chip"
                 >
-                  {v}
+                  {translateVaccineName(v, lang)}
                 </button>
               ))}
             </div>
@@ -602,9 +743,7 @@ export function HealthScreen() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="field-label">
-                Dose
-              </label>
+              <label className="field-label">{c.dose}</label>
               <input
                 type="text"
                 value={formDose}
@@ -615,27 +754,24 @@ export function HealthScreen() {
             </div>
             <div>
               <DatePicker
-                label="Date"
+                label={c.date}
                 value={formDate}
                 onChange={setFormDate}
-                placeholder="YYYY-MM-DD"
               />
               <p className="field-hint">
-                Year-month-day, e.g. 2024-09-14
+                {c.dateHint}
               </p>
             </div>
           </div>
 
           <div>
-            <label className="field-label">
-              Status
-            </label>
+            <label className="field-label">{c.status}</label>
             <div className="segmented">
               {(
                 [
-                  { id: "done", label: "Done" },
-                  { id: "due", label: "Due" },
-                  { id: "skipped", label: "Skipped" },
+                  { id: "done", label: c.statuses.done },
+                  { id: "due", label: c.statuses.due },
+                  { id: "skipped", label: c.statuses.skipped },
                 ] as const
               ).map((st) => (
                 <button
@@ -651,35 +787,31 @@ export function HealthScreen() {
           </div>
 
           <div>
-            <label className="field-label">
-              Clinic
-            </label>
+            <label className="field-label">{c.clinic}</label>
             <input
               type="text"
               value={formClinic}
               onChange={(e) => setFormClinic(e.target.value)}
-              placeholder="Clinic or hospital name"
+              placeholder={c.clinicPlaceholder}
               className="field"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="field-label">
-                Batch / lot
-              </label>
+              <label className="field-label">{c.batch}</label>
               <input
                 type="text"
                 value={formBatch}
                 onChange={(e) => setFormBatch(e.target.value)}
-                placeholder="Optional"
+                placeholder={c.optional}
                 className="field tabular"
               />
             </div>
             <div>
               <CountrySelect
-                label="Country"
-                placeholder="Where dose was given"
+                label={c.country}
+                placeholder={c.countryPlaceholder}
                 value={formCountry}
                 onChange={setFormCountry}
               />
@@ -690,7 +822,7 @@ export function HealthScreen() {
             type="submit"
             className="w-full btn-primary rounded-2xl h-[52px] text-[15px] cursor-pointer"
           >
-            Save
+            {c.save}
           </button>
 
           {editingRecord && (
@@ -700,7 +832,7 @@ export function HealthScreen() {
               className="w-full btn-danger-ghost rounded-2xl h-[52px] text-[15px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Trash2 className="h-4 w-4" />
-              <span>Delete</span>
+              <span>{c.delete}</span>
             </button>
           )}
         </form>

@@ -4,6 +4,9 @@ import React from "react";
 import {
   AlertTriangle,
   CalendarPlus,
+  EyeOff,
+  Lock,
+  WifiOff,
   ChevronRight,
   FileText,
   HardDriveDownload,
@@ -17,8 +20,40 @@ import { useKidId } from "@/context/KidIdContext";
 import {
   formatAge,
   formatDisplayDate,
+  isEmergencyCardStarted,
+  translateDose,
+  translateNone,
   translateVaccineName,
 } from "@/lib/data";
+
+const COPY = {
+  en: {
+    notProvided: "Allergies not provided",
+    cardNotSet: "Not set up yet · tap to complete",
+    noVaccines: "No vaccinations recorded yet. Add them or fill from the national schedule.",
+    noDocs: "No documents yet",
+    book: (v: string, d: string) => `Book vaccination: ${v} (${d})`,
+    vaccination: (v: string, d: string) => `Vaccination: ${v} (${d})`,
+    noReminders: "No pending reminders to export",
+    downloaded: (n: number) => `Downloaded KIDID_reminders.ics (${n} ${n === 1 ? "event" : "events"})`,
+    trustEncrypted: "Encrypted on this device",
+    trustOffline: "Works offline",
+    trustNoAds: "No ads or tracking",
+  },
+  ru: {
+    notProvided: "Аллергии не указаны",
+    cardNotSet: "Ещё не заполнена · заполнить",
+    noVaccines: "Прививок пока нет. Добавьте их или заполните по национальному календарю.",
+    noDocs: "Документов пока нет",
+    book: (v: string, d: string) => `Записаться на прививку: ${v} (${d})`,
+    vaccination: (v: string, d: string) => `Прививка: ${v} (${d})`,
+    noReminders: "Нет напоминаний для экспорта",
+    downloaded: (n: number) => `Скачан KIDID_reminders.ics (событий: ${n})`,
+    trustEncrypted: "Зашифровано на устройстве",
+    trustOffline: "Работает офлайн",
+    trustNoAds: "Без рекламы и трекинга",
+  },
+};
 import { UI_COPY } from "@/lib/i18n";
 import { TabId } from "@/lib/types";
 import { downloadFile, generateIcsCalendar } from "@/lib/crypto";
@@ -34,6 +69,8 @@ export function HomeScreen({
   const { store, logActivity } = useKidId();
   const { showToast } = useToast();
   const t = UI_COPY[store.lang].home;
+  const c = COPY[store.lang];
+  const lang = store.lang;
   const profile = store.profile!;
 
   const doneCount = store.vaccines.filter((v) => v.status === "done").length;
@@ -48,12 +85,12 @@ export function HomeScreen({
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
       return {
-        title: `Book vaccination: ${v.vaccine} (${v.dose})`,
+        title: c.book(translateVaccineName(v.vaccine, lang), translateDose(v.dose, lang)),
         date: tomorrow.toISOString().slice(0, 10),
       };
     }),
     ...dueVaccines.map((v) => ({
-      title: `Vaccination: ${v.vaccine} (${v.dose})`,
+      title: c.vaccination(translateVaccineName(v.vaccine, lang), translateDose(v.dose, lang)),
       date: v.date,
     })),
   ];
@@ -61,16 +98,13 @@ export function HomeScreen({
   const handleAddToCalendar = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (calendarEvents.length === 0) {
-      showToast("No pending reminders to export", "info");
+      showToast(c.noReminders, "info");
       return;
     }
     const ics = generateIcsCalendar(calendarEvents);
     downloadFile("KIDID_reminders.ics", ics, "text/calendar;charset=utf-8");
     logActivity(`Reminders added to calendar · ${calendarEvents.length}`);
-    showToast(
-      `Downloaded KIDID_reminders.ics (${calendarEvents.length} events)`,
-      "success"
-    );
+    showToast(c.downloaded(calendarEvents.length), "success");
   };
 
   return (
@@ -164,9 +198,15 @@ export function HomeScreen({
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-semibold leading-tight">{t.emergencyCard}</p>
           <p className="mt-1 text-[13px] text-white/80 truncate">
-            <span className="font-semibold text-white">{store.emergencyCard.bloodType || "—"}</span>
-            <span className="mx-1.5 text-white/50">·</span>
-            {store.emergencyCard.allergies || "None known"}
+            {isEmergencyCardStarted(store.emergencyCard) ? (
+              <>
+                <span className="font-semibold text-white">{store.emergencyCard.bloodType || "—"}</span>
+                <span className="mx-1.5 text-white/50">·</span>
+                {translateNone(store.emergencyCard.allergies, lang) || c.notProvided}
+              </>
+            ) : (
+              c.cardNotSet
+            )}
           </p>
         </div>
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[var(--coral-600)] shadow-sm group-hover:scale-105 transition-transform">
@@ -225,7 +265,7 @@ export function HomeScreen({
               >
                 <span className="min-w-0 truncate text-[13px] font-semibold text-[var(--ink-primary)]">
                   {translateVaccineName(v.vaccine, store.lang)}
-                  <span className="ml-1.5 font-normal text-[var(--ink-muted)]">{v.dose}</span>
+                  <span className="ml-1.5 font-normal text-[var(--ink-muted)]">{translateDose(v.dose, lang)}</span>
                 </span>
                 <span className="shrink-0 text-[12px] font-semibold text-[var(--status-danger)] tabular">
                   {formatDisplayDate(v.date, store.lang)}
@@ -252,7 +292,11 @@ export function HomeScreen({
                 {t.nextVaccinations}
               </h3>
               <p className="mt-0.5 text-[13px] text-[var(--ink-muted)]">
-                {dueVaccines.length > 0 ? t.pendingNote : t.allDone}
+                {store.vaccines.length === 0
+                  ? c.noVaccines
+                  : dueVaccines.length > 0
+                  ? t.pendingNote
+                  : t.allDone}
               </p>
             </div>
           </div>
@@ -274,7 +318,7 @@ export function HomeScreen({
                     {translateVaccineName(v.vaccine, store.lang)}
                   </p>
                   <p className="text-[12px] text-[var(--ink-muted)] tabular">
-                    {v.dose} · {formatDisplayDate(v.date, store.lang)}
+                    {translateDose(v.dose, lang)} · {formatDisplayDate(v.date, store.lang)}
                   </p>
                 </div>
                 <span className="badge badge-warning">{t.dueWord}</span>
@@ -283,6 +327,8 @@ export function HomeScreen({
           </div>
         )}
 
+        {calendarEvents.length > 0 && (
+        <>
         <button
           type="button"
           onClick={handleAddToCalendar}
@@ -299,6 +345,8 @@ export function HomeScreen({
         <p className="mt-3 text-[12px] leading-relaxed text-[var(--ink-subtle)]">
           {t.calendarHint}
         </p>
+        </>
+        )}
       </section>
 
       {/* Sections */}
@@ -317,7 +365,7 @@ export function HomeScreen({
               tab: "docs" as TabId,
               icon: FileText,
               title: t.documents,
-              sub: String(store.documents.length),
+              sub: store.documents.length > 0 ? String(store.documents.length) : c.noDocs,
             },
           ].map((row) => {
             const Icon = row.icon;
@@ -346,9 +394,23 @@ export function HomeScreen({
         </div>
       </section>
 
-      <p className="px-4 pt-1 text-center text-[12px] leading-relaxed text-[var(--ink-subtle)]">
-        {t.disclaimer}
-      </p>
+      <div className="space-y-2.5 pt-1">
+        <ul className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1.5 text-[12px] font-medium text-[var(--teal-700)]">
+          {[
+            { icon: Lock, label: c.trustEncrypted },
+            { icon: WifiOff, label: c.trustOffline },
+            { icon: EyeOff, label: c.trustNoAds },
+          ].map(({ icon: Icon, label }) => (
+            <li key={label} className="inline-flex items-center gap-1.5">
+              <Icon className="h-3.5 w-3.5" />
+              {label}
+            </li>
+          ))}
+        </ul>
+        <p className="px-4 text-center text-[12px] leading-relaxed text-[var(--ink-subtle)]">
+          {t.disclaimer}
+        </p>
+      </div>
     </div>
   );
 }

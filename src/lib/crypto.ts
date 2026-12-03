@@ -1,4 +1,5 @@
 import { KidIdStore } from "./types";
+import { COUNTRIES, formatAge, formatDisplayDate } from "./data";
 
 function toBase64(bytes: Uint8Array): string {
   let binary = "";
@@ -128,83 +129,235 @@ export function generateIcsCalendar(
   return lines.join("\r\n");
 }
 
-export function generateLockscreenPng(store: KidIdStore): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 1080;
-    canvas.height = 1920;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      reject(new Error("Canvas unavailable"));
-      return;
+/** Brand font family from next/font (falls back to the system UI font). */
+function brandFont(): string {
+  const family = getComputedStyle(document.documentElement).getPropertyValue("--font-onest").trim();
+  return family ? `${family}, system-ui, sans-serif` : "system-ui, sans-serif";
+}
+
+/** Splits text into lines that fit `maxWidth`, ending with "…" past `maxLines`. */
+function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines: number): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let line = "";
+  for (const word of words) {
+    const next = line ? `${line} ${word}` : word;
+    if (ctx.measureText(next).width <= maxWidth) {
+      line = next;
+      continue;
     }
-
-    // Deep clinical teal gradient background
-    const grad = ctx.createLinearGradient(0, 0, 0, 1920);
-    grad.addColorStop(0, "#0B2E2D");
-    grad.addColorStop(1, "#123E3C");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 1080, 1920);
-
-    // Card surface in lower-middle area (leaves room for lockscreen clock)
-    ctx.fillStyle = "#FFFFFF";
-    ctx.beginPath();
-    ctx.roundRect(72, 680, 936, 980, 48);
-    ctx.fill();
-
-    // Accent strip
-    ctx.fillStyle = "#D95338";
-    ctx.beginPath();
-    ctx.roundRect(72, 680, 936, 20, [48, 48, 0, 0]);
-    ctx.fill();
-
-    ctx.fillStyle = "#D95338";
-    ctx.font = "600 32px sans-serif";
-    ctx.fillText("KID.ID · EMERGENCY MEDICAL CARD", 132, 770);
-
-    const name = store.profile?.fullName || store.profile?.name || "Child";
-    ctx.fillStyle = "#0B2E2D";
-    ctx.font = "700 64px sans-serif";
-    ctx.fillText(name, 132, 860);
-
-    ctx.fillStyle = "#5A6E6D";
-    ctx.font = "400 36px sans-serif";
-    ctx.fillText(`DOB: ${store.profile?.dob || "—"}`, 132, 920);
-
-    const rows = [
-      ["BLOOD TYPE", store.emergencyCard.bloodType || "—"],
-      ["ALLERGIES", store.emergencyCard.allergies || "None known"],
-      ["CONDITIONS", store.emergencyCard.conditions || "None"],
-      [
-        "PARENT",
-        `${store.emergencyCard.parent || "Parent"} · ${
-          store.emergencyCard.parentPhone || "—"
-        }`,
-      ],
-      [
-        "DOCTOR",
-        `${store.emergencyCard.pediatrician || "—"} · ${
-          store.emergencyCard.doctorPhone || "—"
-        }`,
-      ],
-    ];
-
-    let y = 1030;
-    for (const [label, value] of rows) {
-      ctx.fillStyle = "#5A6E6D";
-      ctx.font = "600 26px sans-serif";
-      ctx.fillText(label, 132, y);
-      ctx.fillStyle = "#1E2E2D";
-      ctx.font = "600 40px sans-serif";
-      ctx.fillText(value.slice(0, 40), 132, y + 48);
-      y += 120;
+    if (line) lines.push(line);
+    line = word;
+    // A single word wider than the line (long phone or URL): hard-break it.
+    while (ctx.measureText(line).width > maxWidth && line.length > 1) {
+      let cut = line.length - 1;
+      while (cut > 1 && ctx.measureText(line.slice(0, cut)).width > maxWidth) cut--;
+      lines.push(line.slice(0, cut));
+      line = line.slice(cut);
     }
+  }
+  if (line) lines.push(line);
+  if (lines.length > maxLines) {
+    const kept = lines.slice(0, maxLines);
+    let last = kept[maxLines - 1];
+    while (last.length > 1 && ctx.measureText(`${last}…`).width > maxWidth) last = last.slice(0, -1);
+    kept[maxLines - 1] = `${last.trimEnd()}…`;
+    return kept;
+  }
+  return lines;
+}
 
-    canvas.toBlob((blob) => {
-      if (blob) resolve(blob);
-      else reject(new Error("PNG generation failed"));
-    }, "image/png");
+/**
+ * Lock-screen wallpaper (1080×1920) a rescuer can read without unlocking the
+ * phone. Always in English. The top third stays clear for the clock.
+ */
+export async function generateLockscreenPng(store: KidIdStore): Promise<Blob> {
+  const W = 1080;
+  const H = 1920;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas unavailable");
+
+  const font = brandFont();
+  await Promise.all(
+    ["500 30px", "600 30px", "700 30px"].map((w) => document.fonts?.load(`${w} ${font}`).catch(() => undefined))
+  );
+  const f = (weight: number, size: number) => `${weight} ${size}px ${font}`;
+
+  const INK = "#0D1F1E";
+  const MUTED = "#586A68";
+  const CORAL = "#E5533A";
+  const CORAL_DARK = "#B73A24";
+  const CORAL_TINT = "#FDEEEA";
+  const HAIR = "#E1E8E6";
+
+  const card = store.emergencyCard;
+  const profile = store.profile;
+  const meta = COUNTRIES.find((c) => c.code === profile?.currentCountry);
+
+  // Background
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#0B2E2D");
+  bg.addColorStop(1, "#0E4A47");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const X = 72;
+  const CW = W - X * 2;
+  const PAD = 56;
+  const IX = X + PAD;
+  const IW = CW - PAD * 2;
+  const TOP = 610;
+
+  // Lay the card out once to know its height, then draw it.
+  type Op = (c: CanvasRenderingContext2D) => void;
+  const ops: Op[] = [];
+  let y = TOP + 64;
+
+  const text = (str: string, x: number, yy: number, style: string, color: string, align: CanvasTextAlign = "left") =>
+    ops.push((c) => {
+      c.font = style;
+      c.fillStyle = color;
+      c.textAlign = align;
+      c.fillText(str, x, yy);
+    });
+
+  // Header: emergency pill + brand
+  ctx.font = f(700, 26);
+  const pill = "IN CASE OF EMERGENCY";
+  const pillW = ctx.measureText(pill).width + 44;
+  const pillY = y - 34;
+  ops.push((c) => {
+    c.fillStyle = CORAL;
+    c.beginPath();
+    c.roundRect(IX, pillY, pillW, 50, 25);
+    c.fill();
   });
+  text(pill, IX + 22, y, f(700, 26), "#FFFFFF");
+  text("KID.ID", IX + IW, y, f(700, 30), INK, "right");
+  y += 92;
+
+  // Name: shrinks to fit one line, otherwise wraps onto two
+  const name = profile?.fullName || profile?.name || "Child";
+  let nameSize = 72;
+  ctx.font = f(700, nameSize);
+  while (nameSize > 54 && ctx.measureText(name).width > IW) {
+    nameSize -= 2;
+    ctx.font = f(700, nameSize);
+  }
+  const nameLines = wrapText(ctx, name, IW, 2);
+  nameLines.forEach((l, i) => text(l, IX, y + i * (nameSize + 6), f(700, nameSize), INK));
+  y += (nameLines.length - 1) * (nameSize + 6) + 56;
+  if (profile?.dob) {
+    text(`Born ${formatDisplayDate(profile.dob, "en")} · ${formatAge(profile.dob, "en")}`, IX, y, f(500, 34), MUTED);
+    y += 40;
+  }
+  y += 36;
+
+  // Critical facts: blood type + allergies tiles
+  const GAP = 20;
+  const bloodW = 300;
+  const allergyW = IW - bloodW - GAP;
+  ctx.font = f(700, 40);
+  const allergyLines = wrapText(ctx, card.allergies?.trim() || "Not provided", allergyW - 56, 3);
+  const tileH = Math.max(176, 100 + allergyLines.length * 50);
+  const tileY = y;
+  ops.push((c) => {
+    c.fillStyle = CORAL_TINT;
+    c.beginPath();
+    c.roundRect(IX, tileY, bloodW, tileH, 32);
+    c.roundRect(IX + bloodW + GAP, tileY, allergyW, tileH, 32);
+    c.fill();
+  });
+  text("BLOOD TYPE", IX + 28, tileY + 54, f(700, 24), CORAL_DARK);
+  text(card.bloodType && card.bloodType !== "Unknown" ? card.bloodType : "Unknown", IX + 28, tileY + 116, f(700, 44), INK);
+  text("ALLERGIES", IX + bloodW + GAP + 28, tileY + 54, f(700, 24), CORAL_DARK);
+  allergyLines.forEach((l, i) => text(l, IX + bloodW + GAP + 28, tileY + 114 + i * 50, f(700, 40), INK));
+  y = tileY + tileH + 52;
+
+  // Further facts, each wrapped to the card width
+  const facts: Array<[string, string]> = [
+    ["CONDITIONS", card.conditions?.trim() || "Not provided"],
+  ];
+  if (card.medications?.trim()) facts.push(["REGULAR MEDICATIONS", card.medications.trim()]);
+  for (const [label, value] of facts) {
+    text(label, IX, y, f(700, 24), MUTED);
+    ctx.font = f(600, 38);
+    const lines = wrapText(ctx, value, IW, 2);
+    lines.forEach((l, i) => text(l, IX, y + 52 + i * 46, f(600, 38), INK));
+    y += 52 + lines.length * 46 + 26;
+  }
+
+  // Contacts
+  ops.push(((yy) => (c: CanvasRenderingContext2D) => {
+    c.fillStyle = HAIR;
+    c.fillRect(IX, yy, IW, 2);
+  })(y));
+  y += 64;
+  const contacts: Array<[string, string, string]> = [];
+  if (card.parentPhone) contacts.push(["CALL PARENT", card.parent || "Parent", card.parentPhone]);
+  if (card.secondContactPhone) contacts.push(["SECOND CONTACT", card.secondContact || "Contact", card.secondContactPhone]);
+  if (card.doctorPhone || card.pediatrician) contacts.push(["DOCTOR", card.pediatrician || "Pediatrician", card.doctorPhone || ""]);
+  if (contacts.length === 0) contacts.push(["CALL PARENT", "Not provided", ""]);
+  for (const [label, who, phone] of contacts) {
+    text(label, IX, y, f(700, 24), MUTED);
+    ctx.font = f(700, 40);
+    const phoneW = phone ? ctx.measureText(phone).width + 28 : 0;
+    ctx.font = f(600, 36);
+    const whoLine = wrapText(ctx, who, IW - phoneW, 1)[0];
+    text(whoLine, IX, y + 50, f(600, 36), INK);
+    if (phone) text(phone, IX + IW, y + 50, f(700, 40), "#0A5955", "right");
+    y += 108;
+  }
+
+  // Local emergency numbers
+  if (meta?.emergencyButtons.length) {
+    y += 22;
+    const nums = meta.emergencyButtons.map((b) => `${b.kind === "emergency" ? "Emergency" : b.kind[0].toUpperCase() + b.kind.slice(1)} ${b.number}`).join("  ·  ");
+    ctx.font = f(600, 30);
+    const line = wrapText(ctx, `${meta.short} emergency: ${nums}`, IW, 2);
+    const boxY = y - 44;
+    const boxH = 40 + line.length * 42;
+    ops.push((c) => {
+      c.fillStyle = "#F1F5F4";
+      c.beginPath();
+      c.roundRect(IX - 20, boxY, IW + 40, boxH, 22);
+      c.fill();
+    });
+    line.forEach((l, i) => text(l, IX, y + i * 42, f(600, 30), INK));
+    y += line.length * 42 + 12;
+  }
+
+  // Keep the top clear for the clock, but lift a tall card so it never overflows.
+  const lift = Math.max(0, Math.min(y + 40 + 110 - H, TOP - 380));
+  ctx.translate(0, -lift);
+  const cardBottom = y + 40;
+
+  // Card surface, then contents
+  ctx.fillStyle = "#FFFFFF";
+  ctx.beginPath();
+  ctx.roundRect(X, TOP, CW, cardBottom - TOP, 52);
+  ctx.fill();
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(X, TOP, CW, cardBottom - TOP, 52);
+  ctx.clip();
+  ctx.fillStyle = CORAL;
+  ctx.fillRect(X, TOP, CW, 14);
+  ctx.restore();
+  for (const op of ops) op(ctx);
+
+  // Footnote under the card
+  ctx.font = f(500, 26);
+  ctx.fillStyle = "rgba(255,255,255,0.6)";
+  ctx.textAlign = "center";
+  ctx.fillText("Emergency information from KID.ID · shown without unlocking", W / 2, cardBottom + 56);
+
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("PNG generation failed"))), "image/png")
+  );
 }
 
 export function generateFhirBundle(store: KidIdStore): string {

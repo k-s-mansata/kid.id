@@ -7,9 +7,16 @@ import {
   PINNED_COUNTRIES,
   OTHER_COUNTRIES,
   FlagIcon,
+  countryName,
   getCountryByCode,
   type CountryItem,
 } from "@/lib/countries";
+import { useAppLang } from "@/context/KidIdContext";
+
+const COPY = {
+  en: { search: "Search country or code…", clear: "Clear search", none: "No countries found", select: "Select country..." },
+  ru: { search: "Страна или код…", clear: "Очистить поиск", none: "Страна не найдена", select: "Выберите страну..." },
+} as const;
 import { FloatingPanel } from "./FloatingPanel";
 
 function CountryRow({
@@ -23,6 +30,7 @@ function CountryRow({
   onSelect: (code: string) => void;
   showDialCode: boolean;
 }) {
+  const lang = useAppLang();
   const active = value?.toUpperCase() === c.code;
   return (
     <button
@@ -39,10 +47,10 @@ function CountryRow({
           code={c.code}
           className="w-[22px] h-[15px] rounded-[3px] shadow-[0_0_0_0.5px_rgba(0,0,0,0.15)] shrink-0"
         />
-        <span className="truncate">{c.name}</span>
+        <span className="truncate">{countryName(c.code, lang)}</span>
       </span>
       <span className="flex shrink-0 items-center gap-2">
-        <span className="text-[12px] font-medium text-[var(--ink-faint)] tabular">
+        <span className="text-[12px] font-medium text-[var(--ink-subtle)] tabular">
           {showDialCode ? c.dialCode : c.code}
         </span>
         {active && <Check className="h-4 w-4 text-[var(--teal-600)]" />}
@@ -63,6 +71,8 @@ export function CountryList({
   showDialCode?: boolean;
   filter?: (c: CountryItem) => boolean;
 }) {
+  const lang = useAppLang();
+  const copy = COPY[lang];
   const [search, setSearch] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -82,11 +92,20 @@ export function CountryList({
       (c) =>
         keep(c) &&
         (c.name.toLowerCase().includes(q) ||
+          countryName(c.code, lang).toLowerCase().includes(q) ||
           c.code.toLowerCase().includes(q) ||
           c.dialCode.replace("+", "").startsWith(q))
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search]);
+  }, [search, lang]);
+
+  const others = useMemo(() => {
+    const list = OTHER_COUNTRIES.filter(keep);
+    return lang === "ru"
+      ? [...list].sort((a, b) => countryName(a.code, "ru").localeCompare(countryName(b.code, "ru"), "ru"))
+      : list;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang]);
 
   return (
     <div className="flex max-h-[inherit] flex-col">
@@ -98,7 +117,7 @@ export function CountryList({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search country or code…"
+            placeholder={copy.search}
             className="w-full h-10 rounded-xl border border-[var(--border-input)] bg-white pl-9 pr-9 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] focus:outline-none focus:border-[var(--teal-500)] focus:shadow-[var(--ring-focus)]"
           />
           {search && (
@@ -106,7 +125,7 @@ export function CountryList({
               type="button"
               onClick={() => setSearch("")}
               className="absolute right-1.5 top-1/2 -translate-y-1/2 h-7 w-7 inline-flex items-center justify-center rounded-full text-[var(--ink-subtle)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
-              aria-label="Clear search"
+              aria-label={copy.clear}
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -118,7 +137,7 @@ export function CountryList({
         {results ? (
           results.length === 0 ? (
             <div className="px-3 py-6 text-center text-sm text-[var(--ink-subtle)]">
-              No countries found
+              {copy.none}
             </div>
           ) : (
             results.map((c) => <CountryRow key={c.code} c={c} value={value} onSelect={onSelect} showDialCode={showDialCode} />)
@@ -129,7 +148,7 @@ export function CountryList({
               <CountryRow key={`p-${c.code}`} c={c} value={value} onSelect={onSelect} showDialCode={showDialCode} />
             ))}
             <div className="my-1.5 mx-2 border-t border-[var(--border-hairline)]" />
-            {OTHER_COUNTRIES.filter(keep).map((c) => (
+            {others.map((c) => (
               <CountryRow key={`o-${c.code}`} c={c} value={value} onSelect={onSelect} showDialCode={showDialCode} />
             ))}
           </>
@@ -151,11 +170,12 @@ interface CountrySelectProps {
 export function CountrySelect({
   value,
   onChange,
-  placeholder = "Select country...",
+  placeholder,
   className = "",
   buttonClassName = "",
   label,
 }: CountrySelectProps) {
+  const lang = useAppLang();
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -184,13 +204,13 @@ export function CountrySelect({
                 code={selectedCountry.code}
                 className="w-[22px] h-[15px] rounded-[3px] shadow-[0_0_0_0.5px_rgba(0,0,0,0.15)] shrink-0"
               />
-              <span className="font-medium truncate">{selectedCountry.name}</span>
-              <span className="shrink-0 text-xs font-medium text-[var(--ink-faint)]">
+              <span className="font-medium truncate">{countryName(selectedCountry.code, lang)}</span>
+              <span className="shrink-0 text-xs font-medium text-[var(--ink-subtle)]">
                 {selectedCountry.code}
               </span>
             </>
           ) : (
-            <span className="text-[var(--ink-faint)]">{placeholder}</span>
+            <span className="text-[var(--ink-faint)]">{placeholder ?? COPY[lang].select}</span>
           )}
         </span>
         <ChevronDown
