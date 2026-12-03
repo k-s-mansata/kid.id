@@ -1,0 +1,15 @@
+{
+  "name": "kidid-video",
+  "private": true,
+  "type": "module",
+  "description": "Renders the KID.ID product videos (hero loop + full tour) from real app screens.",
+  "scripts": {
+    "capture": "node capture.mjs",
+    "music": "node music.mjs",
+    "render": "node render.mjs",
+    "all": "node capture.mjs && node music.mjs && node render.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.49.1"
+  }
+}

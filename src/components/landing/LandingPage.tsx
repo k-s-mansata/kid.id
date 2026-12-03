@@ -2,23 +2,17 @@ import React from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  ChevronRight,
-  Droplet,
   FileText,
   Globe2,
-  HeartPulse,
   Lock,
   Pill,
-  QrCode,
   ShieldAlert,
   ShieldCheck,
   Syringe,
-  Home,
-  User,
 } from "lucide-react";
 import { FlagIcon } from "@/lib/countries";
-import { RouteFlagsBadge } from "@/components/ui/CountryBadge";
 import { Logo, LogoMark } from "@/components/ui/Logo";
+import { HeroVideo } from "@/components/landing/HeroVideo";
 
 const PILLARS = [
   {
@@ -68,151 +62,6 @@ const PRIVACY_POINTS = [
 
 const COUNTRY_CODES = ["AE", "RU", "GB", "US", "DE"];
 
-/** Static, illustrative phone preview of the Home screen. */
-function PhonePreview() {
-  return (
-    <div className="relative mx-auto w-[300px] sm:w-[320px]">
-      {/* glow */}
-      <div
-        aria-hidden
-        className="absolute -inset-10 -z-10 rounded-full opacity-70 blur-3xl"
-        style={{
-          background:
-            "radial-gradient(50% 50% at 50% 50%, rgba(22,133,126,0.35) 0%, rgba(22,133,126,0) 70%)",
-        }}
-      />
-      <div className="rounded-[46px] bg-[#0b1413] p-[10px] shadow-[0_40px_80px_-20px_rgba(6,34,33,0.45),0_0_0_1px_rgba(255,255,255,0.06)_inset]">
-        <div className="relative overflow-hidden rounded-[37px] bg-[var(--bg-paper)]">
-          {/* status bar */}
-          <div className="flex items-center justify-between px-6 pt-3 pb-1 text-[11px] font-semibold text-[var(--ink-primary)]">
-            <span>9:41</span>
-            <span className="absolute left-1/2 top-2 h-[22px] w-[84px] -translate-x-1/2 rounded-full bg-[#0b1413]" />
-            <span className="flex items-center gap-1">
-              <span className="h-2 w-3.5 rounded-[2px] border border-[var(--ink-primary)]/70" />
-            </span>
-          </div>
-          {/* app header */}
-          <div className="flex items-center justify-center py-2.5 border-b border-[var(--border-hairline)]">
-            <Logo size={20} wordmarkClassName="text-[13px]" />
-          </div>
-
-          <div className="space-y-2.5 p-3.5 text-left">
-            {/* hero */}
-            <div className="card-deep p-3.5">
-              <div className="relative flex items-center gap-2.5">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/12 ring-1 ring-inset ring-white/20 font-editorial text-lg font-semibold text-white">
-                  A
-                </span>
-                <div className="min-w-0">
-                  <p className="font-editorial text-[17px] font-semibold leading-tight text-white">Alisa</p>
-                  <div className="mt-1 flex items-center gap-1.5 text-[10px] text-white/80">
-                    <span>2y 3m</span>
-                    <RouteFlagsBadge tone="glass" fromCode="RU" toCode="AE" className="!text-[10px] !py-0.5" />
-                  </div>
-                </div>
-              </div>
-              <div className="relative mt-3 grid grid-cols-3 rounded-xl bg-white/[0.06] ring-1 ring-inset ring-white/10 divide-x divide-white/10 text-center">
-                {[
-                  ["21", "done", "text-[#7fe0b3]"],
-                  ["11", "due", "text-[#ffc677]"],
-                  ["4", "docs", "text-white"],
-                ].map(([n, l, c]) => (
-                  <div key={l} className="py-2">
-                    <p className={`text-[15px] font-semibold leading-none ${c}`}>{n}</p>
-                    <p className="mt-1 text-[8.5px] font-medium uppercase tracking-wider text-white/55">{l}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="relative mt-2.5 h-1 rounded-full bg-white/10">
-                <div className="h-full w-2/3 rounded-full bg-gradient-to-r from-[#5fd3a0] to-[#9be8c5]" />
-              </div>
-            </div>
-
-            {/* sos */}
-            <div
-              className="flex items-center gap-2.5 rounded-2xl p-3 text-white shadow-[var(--shadow-coral)]"
-              style={{ background: "var(--grad-sos)" }}
-            >
-              <span className="icon-tile icon-tile-glass h-8 w-8 rounded-[10px]">
-                <ShieldAlert className="h-4 w-4" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-[12px] font-semibold leading-tight">Emergency card</p>
-                <p className="text-[10px] text-white/80">A (II) Rh+ · None known</p>
-              </div>
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-[var(--coral-600)]">
-                <QrCode className="h-3.5 w-3.5" />
-              </span>
-            </div>
-
-            {/* list */}
-            <div className="list-group !rounded-2xl">
-              {[
-                [Syringe, "Vaccinations", "21 done · 11 due"],
-                [Pill, "Medicines", "Local equivalents"],
-                [FileText, "Documents", "4"],
-              ].map(([Icon, title, sub]) => {
-                const I = Icon as React.ComponentType<{ className?: string }>;
-                return (
-                  <div key={title as string} className="flex items-center gap-2.5 px-3 py-2.5">
-                    <span className="icon-tile h-7 w-7 rounded-lg">
-                      <I className="h-3.5 w-3.5" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[11.5px] font-semibold text-[var(--ink-primary)] leading-tight">{title as string}</p>
-                      <p className="text-[9.5px] text-[var(--ink-muted)]">{sub as string}</p>
-                    </div>
-                    <ChevronRight className="h-3 w-3 text-[var(--ink-faint)]" />
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* tab bar */}
-          <div className="grid grid-cols-6 border-t border-[var(--border-hairline)] bg-white/90 px-1 pt-2 pb-4">
-            {[Home, HeartPulse, ShieldAlert, Pill, FileText, User].map((I, i) => (
-              <span key={i} className="flex justify-center">
-                <span
-                  className={`flex h-6 w-9 items-center justify-center rounded-full ${
-                    i === 0
-                      ? "bg-[var(--teal-50)] text-[var(--teal-700)]"
-                      : i === 2
-                      ? "text-[var(--coral-500)]"
-                      : "text-[var(--ink-faint)]"
-                  }`}
-                >
-                  <I className="h-3.5 w-3.5" />
-                </span>
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* floating chips */}
-      <div className="absolute -left-6 sm:-left-16 top-[38%] hidden min-[420px]:flex items-center gap-2 rounded-2xl bg-white px-3 py-2.5 shadow-[var(--shadow-raised)] ring-1 ring-[var(--border-hairline)] animate-screen-enter">
-        <span className="icon-tile icon-tile-success h-8 w-8 rounded-lg">
-          <HeartPulse className="h-4 w-4" />
-        </span>
-        <div className="text-left">
-          <p className="text-[12px] font-semibold text-[var(--ink-primary)] leading-tight">21 vaccines</p>
-          <p className="text-[10.5px] text-[var(--ink-muted)]">Schedule checked</p>
-        </div>
-      </div>
-      <div className="absolute -right-4 sm:-right-14 bottom-[18%] hidden min-[420px]:flex items-center gap-2 rounded-2xl bg-white px-3 py-2.5 shadow-[var(--shadow-raised)] ring-1 ring-[var(--border-hairline)] animate-screen-enter [animation-delay:120ms]">
-        <span className="icon-tile icon-tile-coral h-8 w-8 rounded-lg">
-          <Droplet className="h-4 w-4" />
-        </span>
-        <div className="text-left">
-          <p className="text-[12px] font-semibold text-[var(--ink-primary)] leading-tight">SOS Ready</p>
-          <p className="text-[10.5px] text-[var(--ink-muted)]">EN · AR · RU</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function LandingPage() {
   return (
     <div className="min-h-dvh bg-[var(--bg-paper)] text-[var(--ink-body)] overflow-x-hidden">
@@ -252,9 +101,9 @@ export function LandingPage() {
       {/* Hero */}
       <section className="relative">
         <div aria-hidden className="absolute inset-x-0 top-0 h-[640px] bg-dots [mask-image:linear-gradient(to_bottom,black,transparent)]" />
-        <div className="relative mx-auto max-w-6xl px-5 sm:px-6 pt-12 sm:pt-20 pb-16 sm:pb-24 grid lg:grid-cols-[1.1fr_1fr] gap-14 lg:gap-10 items-center">
-          <div className="text-center lg:text-left">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white pl-1.5 pr-3.5 py-1.5 ring-1 ring-[var(--border-hairline)] shadow-[var(--shadow-xs)] mb-7">
+        <div className="relative mx-auto max-w-6xl px-5 sm:px-6 pt-10 sm:pt-14 pb-16 sm:pb-24">
+          <div className="text-center mx-auto max-w-4xl">
+            <div className="inline-flex items-center gap-2 rounded-full bg-white pl-1.5 pr-3.5 py-1.5 ring-1 ring-[var(--border-hairline)] shadow-[var(--shadow-xs)] mb-6">
               <span className="badge badge-teal">
                 <Lock className="h-3 w-3" />
                 Private
@@ -264,18 +113,18 @@ export function LandingPage() {
               </span>
             </div>
 
-            <h1 className="font-editorial text-[40px] leading-[1.05] sm:text-[56px] font-semibold tracking-[-0.03em] text-[var(--ink-primary)] text-balance max-w-[16ch] mx-auto lg:mx-0">
+            <h1 className="font-editorial text-[38px] leading-[1.06] sm:text-[52px] lg:text-[58px] font-semibold tracking-[-0.03em] text-[var(--ink-primary)] text-balance max-w-[24ch] mx-auto">
               Your child&apos;s health and documents — readable by a doctor in{" "}
               <span className="italic font-medium text-[var(--teal-600)]">any country.</span>
             </h1>
 
-            <p className="mt-6 text-[17px] sm:text-[19px] leading-relaxed text-[var(--ink-muted)] max-w-xl mx-auto lg:mx-0">
+            <p className="mt-5 text-[17px] sm:text-[19px] leading-relaxed text-[var(--ink-muted)] max-w-2xl mx-auto">
               Vaccinations, multilingual emergency card, local medicine equivalents,
               and essential documents in one calm, encrypted space that stays on
               your device.
             </p>
 
-            <div className="mt-9 flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3">
+            <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
               <Link
                 href="/app"
                 className="btn-primary inline-flex items-center justify-center gap-2 rounded-full h-14 px-8 text-[16px]"
@@ -290,32 +139,33 @@ export function LandingPage() {
                 Explore features
               </a>
             </div>
-
-            <div className="mt-10 flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-3 text-[13px] text-[var(--ink-muted)]">
-              <span className="inline-flex items-center gap-2">
-                <span className="flex gap-1">
-                  {COUNTRY_CODES.map((c) => (
-                    <FlagIcon
-                      key={c}
-                      code={c}
-                      className="w-[22px] h-[16px] rounded-[3px] shadow-[0_0_0_0.5px_rgba(0,0,0,0.15)] object-cover"
-                    />
-                  ))}
-                </span>
-                5 national schedules
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-[var(--teal-600)]" />
-                AES-256-GCM
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Globe2 className="h-4 w-4 text-[var(--teal-600)]" />
-                EN · AR · RU
-              </span>
-            </div>
           </div>
 
-          <PhonePreview />
+          <div className="mt-10 sm:mt-12">
+            <HeroVideo />
+          </div>
+          <div className="mt-8 sm:mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-[13px] text-[var(--ink-muted)]">
+            <span className="inline-flex items-center gap-2">
+              <span className="flex gap-1">
+                {COUNTRY_CODES.map((c) => (
+                  <FlagIcon
+                    key={c}
+                    code={c}
+                    className="w-[22px] h-[16px] rounded-[3px] shadow-[0_0_0_0.5px_rgba(0,0,0,0.15)] object-cover"
+                  />
+                ))}
+              </span>
+              5 national schedules
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="h-4 w-4 text-[var(--teal-600)]" />
+              AES-256-GCM
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Globe2 className="h-4 w-4 text-[var(--teal-600)]" />
+              EN · AR · RU
+            </span>
+          </div>
         </div>
       </section>
 

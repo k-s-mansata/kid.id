@@ -25,8 +25,11 @@ function toUrl(file) {
   return url;
 }
 
-/** Link-preview images are only fetched by chat apps and social sites, never offline. */
-const SKIP_PATTERN = /^(opengraph|twitter)-image/;
+/**
+ * Link-preview images are only fetched by chat apps and social sites, and the
+ * marketing videos are large and only shown online: neither is precached.
+ */
+const SKIP_PATTERN = /^((opengraph|twitter)-image|video\/)/;
 
 /** Flags for the pinned countries are precached; any other flag is cached the first time it shows. */
 const PRECACHED_FLAGS = new Set(["AE", "RU", "GB", "US", "DE"].map((c) => `flags/${c}.svg`));

@@ -46,3 +46,8 @@ next-env.d.ts
 # firebase
 .firebase/
 firebase-debug.log*
+
+# product video tooling (see video/)
+/video/node_modules/
+/video/build/
+/video/assets/screens/
